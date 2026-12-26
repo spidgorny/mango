@@ -460,6 +460,7 @@ pub(crate) fn collect_scripts(doc: &Document, root_id: NodeId, scripts: &mut Vec
         if let Some(node) = doc.get(node_id)
             && let NodeData::Element(ref elem) = node.data
             && elem.tag_name.eq_ignore_ascii_case("script")
+            && elem.get_attribute("nomodule").is_none()
             && is_js_script_type(elem.get_attribute("type"))
         {
             let is_module = elem

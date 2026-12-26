@@ -122,7 +122,7 @@
             get: function() {
                 if (this._nodeId !== undefined && typeof _getPreviousSibling === 'function') {
                     var sid = _getPreviousSibling(this._nodeId);
-                    if (sid !== null && sid !== undefined && sid !== -1 && typeof _wrapElement === 'function') return _wrapElement(sid);
+                    return (sid !== null && sid !== undefined && sid !== -1 && typeof _wrapElement === 'function') ? _wrapElement(sid) : null;
                 }
                 var p = this.parentNode || this._parentNode;
                 if (p) {
@@ -141,7 +141,7 @@
             get: function() {
                 if (this._nodeId !== undefined && typeof _getNextSibling === 'function') {
                     var sid = _getNextSibling(this._nodeId);
-                    if (sid !== null && sid !== undefined && sid !== -1 && typeof _wrapElement === 'function') return _wrapElement(sid);
+                    return (sid !== null && sid !== undefined && sid !== -1 && typeof _wrapElement === 'function') ? _wrapElement(sid) : null;
                 }
                 var p = this.parentNode || this._parentNode;
                 if (p) {
@@ -207,6 +207,7 @@
                     throw new TypeError("Illegal invocation: 'get nodeType' called on prototype");
                 }
                 if (this._nodeType !== undefined) return this._nodeType;
+                if (this._isPI) return 7;
                 return (this._nodeId !== undefined && typeof _getNodeType === 'function')
                     ? _getNodeType(this._nodeId)
                     : 1;

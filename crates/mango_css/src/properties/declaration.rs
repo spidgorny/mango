@@ -425,6 +425,7 @@ const ALL_SHORTHAND_LONGHANDS: &[&str] = &[
     "scrollbar-width",
     "scrollbar-color",
     "transform",
+    "translate",
     "filter",
     "backdrop-filter",
     "quotes",

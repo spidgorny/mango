@@ -341,8 +341,10 @@
                 return id !== null ? _wrapElement(id) : null;
             },
             get nextSibling() {
-                var id = (typeof _getNextSibling === 'function') ? _getNextSibling(this._nodeId) : null;
-                if (id !== null && id !== undefined && id !== -1) return _wrapElement(id);
+                if (this._nodeId !== undefined && typeof _getNextSibling === 'function') {
+                    var id = _getNextSibling(this._nodeId);
+                    return (id !== null && id !== undefined && id !== -1) ? _wrapElement(id) : null;
+                }
                 var p = this.parentNode || this._parentNode;
                 if (p) {
                     var k = p.childNodes || p._childNodes;
@@ -355,8 +357,10 @@
                 return null;
             },
             get previousSibling() {
-                var id = (typeof _getPreviousSibling === 'function') ? _getPreviousSibling(this._nodeId) : null;
-                if (id !== null && id !== undefined && id !== -1) return _wrapElement(id);
+                if (this._nodeId !== undefined && typeof _getPreviousSibling === 'function') {
+                    var id = _getPreviousSibling(this._nodeId);
+                    return (id !== null && id !== undefined && id !== -1) ? _wrapElement(id) : null;
+                }
                 var p = this.parentNode || this._parentNode;
                 if (p) {
                     var k = p.childNodes || p._childNodes;
@@ -750,15 +754,90 @@
             }
         };
 
-        var nt = el.nodeType;
-        if (nt !== 1) {
-            delete el.data;
-            delete el.hasAttributes; delete el.attributes; delete el.getAttributeNames;
-            delete el.getAttribute; delete el.setAttribute; delete el.removeAttribute;
-            delete el.hasAttribute; delete el.toggleAttribute; delete el.prefix; delete el.localName; delete el.namespaceURI;
+    var _NON_ELEMENT_EXCLUDED = {
+        data: 1, hasAttributes: 1, attributes: 1, getAttributeNames: 1,
+        getAttribute: 1, setAttribute: 1, removeAttribute: 1,
+        hasAttribute: 1, toggleAttribute: 1, prefix: 1, localName: 1, namespaceURI: 1
+    };
+    var _fallbackElementProto = Object.create(Object.prototype);
+    var _fallbackNodeProto = Object.create(Object.prototype);
+    (function() {
+        var keys = Object.getOwnPropertyNames(_wrapperTemplate);
+        for (var i = 0; i < keys.length; i++) {
+            var k = keys[i];
+            var d = Object.getOwnPropertyDescriptor(_wrapperTemplate, k);
+            Object.defineProperty(_fallbackElementProto, k, d);
+            if (!_NON_ELEMENT_EXCLUDED[k]) {
+                Object.defineProperty(_fallbackNodeProto, k, d);
+            }
         }
+    })();
+    var _wrapperPrototypesInstalled = false;
+
+    function _installWrapperDescriptorsOnPrototypes() {
+        if (_wrapperPrototypesInstalled) return;
+        if (typeof globalThis === 'undefined' || !globalThis.Node || !globalThis.Node.prototype || !globalThis.Element || !globalThis.Element.prototype) {
+            return;
+        }
+        _wrapperPrototypesInstalled = true;
+        var nodeProto = globalThis.Node.prototype;
+        var elemProto = globalThis.Element.prototype;
+        var htmlProto = globalThis.HTMLElement && globalThis.HTMLElement.prototype;
+        var svgProto = globalThis.SVGElement && globalThis.SVGElement.prototype;
+        var keys = Object.getOwnPropertyNames(_wrapperTemplate);
+        for (var i = 0; i < keys.length; i++) {
+            var k = keys[i];
+            // Preserve Node.prototype's nodeType getter (includes prototype Illegal invocation guard).
+            if (k === 'nodeType') continue;
+            var d = Object.getOwnPropertyDescriptor(_wrapperTemplate, k);
+            if (_NON_ELEMENT_EXCLUDED[k] || k === 'name') {
+                Object.defineProperty(elemProto, k, d);
+                if (htmlProto && Object.prototype.hasOwnProperty.call(htmlProto, k)) {
+                    try { delete htmlProto[k]; } catch(e) {}
+                }
+                if (svgProto && Object.prototype.hasOwnProperty.call(svgProto, k)) {
+                    try { delete svgProto[k]; } catch(e) {}
+                }
+            } else {
+                Object.defineProperty(nodeProto, k, d);
+                if (Object.prototype.hasOwnProperty.call(elemProto, k)) {
+                    try { delete elemProto[k]; } catch(e) {}
+                }
+                if (htmlProto && Object.prototype.hasOwnProperty.call(htmlProto, k)) {
+                    try { delete htmlProto[k]; } catch(e) {}
+                }
+                if (svgProto && Object.prototype.hasOwnProperty.call(svgProto, k)) {
+                    try { delete svgProto[k]; } catch(e) {}
+                }
+            }
+        }
+    }
+    globalThis._installWrapperDescriptorsOnPrototypes = _installWrapperDescriptorsOnPrototypes;
+
+    function _wrapElement(nodeId) {
+        if (nodeId === null || nodeId === undefined) return null;
+        var cached = _getCachedWrapper(nodeId);
+        if (cached) {
+            if (!_wrapperPrototypesInstalled && typeof _ensureWrapperPrototype === 'function') {
+                _ensureWrapperPrototype(cached);
+            }
+            return cached;
+        }
+        var nt = (typeof _getNodeType === 'function') ? _getNodeType(nodeId) : 1;
+        var proto = _wrapperPrototypesInstalled
+            ? _resolveWrapperProto(nodeId, nt)
+            : (nt === 1 ? _fallbackElementProto : _fallbackNodeProto);
+        var el = Object.create(proto);
+        el._nodeId = nodeId;
+        el._listeners = {};
         _storeWrapper(nodeId, el);
-        _ensureWrapperPrototype(el);
+        if (_wrapperPrototypesInstalled) {
+            if (nt === 1 && typeof _maybeUpgradeCustomElement === 'function') {
+                _maybeUpgradeCustomElement(el);
+            }
+        } else if (typeof _ensureWrapperPrototype === 'function') {
+            _ensureWrapperPrototype(el);
+        }
         return el;
     }
 

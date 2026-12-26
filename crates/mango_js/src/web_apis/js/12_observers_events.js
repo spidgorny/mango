@@ -5,7 +5,13 @@
         if (height !== undefined) img.height = height;
         return img;
     };
+    var _prevHTMLImageProto = globalThis.HTMLImageElement && globalThis.HTMLImageElement.prototype;
     globalThis.HTMLImageElement = globalThis.Image;
+    if (_prevHTMLImageProto) {
+        globalThis.Image.prototype = _prevHTMLImageProto;
+    } else if (globalThis.HTMLElement && globalThis.HTMLElement.prototype) {
+        Object.setPrototypeOf(globalThis.Image.prototype, globalThis.HTMLElement.prototype);
+    }
     globalThis.Audio = function(src) {
         var audio = (typeof document !== 'undefined' && document.createElement) ? document.createElement('audio') : Object.create(globalThis.HTMLAudioElement.prototype);
         if (src !== undefined) audio.src = src;

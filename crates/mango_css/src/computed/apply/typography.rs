@@ -87,8 +87,22 @@ pub(crate) fn apply_typography_property(
             _ => {}
         },
         "line-height" => match val {
+            Value::Keyword(k) if k.eq_ignore_ascii_case("normal") => style.line_height = None,
             Value::Number(n) => style.line_height = Some(*n * style.font_size),
             Value::Percentage(pct) => style.line_height = Some((*pct / 100.0) * style.font_size),
+            Value::Length(Length::Math(id))
+                if crate::values::get_math(*id)
+                    .as_ref()
+                    .is_some_and(|e| e.is_dimensionless_number()) =>
+            {
+                let mult = Length::Math(*id).to_px_with_viewport(
+                    style.font_size,
+                    style.root_font_size,
+                    style.font_size,
+                    style.font_size,
+                );
+                style.line_height = Some(mult * style.font_size);
+            }
             Value::Length(len) => {
                 style.line_height = Some(len.to_px_with_viewport(
                     style.font_size,

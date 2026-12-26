@@ -1,15 +1,4 @@
-    function _wrapElement(nodeId) {
-        if (nodeId === null || nodeId === undefined) return null;
-        var cached = _getCachedWrapper(nodeId);
-        if (cached) {
-            if (typeof _ensureWrapperPrototype === 'function') {
-                _ensureWrapperPrototype(cached);
-            }
-            return cached;
-        }
-        var el = {
-            _nodeId: nodeId,
-            _listeners: {},
+    var _wrapperTemplate = {
             get innerText() { return this.textContent; },
             set innerText(val) {
                 var str = String(val == null ? '' : val);

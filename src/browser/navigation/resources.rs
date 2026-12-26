@@ -86,6 +86,43 @@ fn collect_font_faces(
     }
 }
 
+/// Returns `true` when a CSS `unicode-range` descriptor covers Basic Latin ASCII
+/// letters/digits (`U+0030..=U+007A`), distinguishing Latin subsets (e.g. `U+??`
+/// or `U+0000-00FF`) from Cyrillic/Greek/Vietnamese subsets on hashed CDN URLs.
+fn unicode_range_covers_ascii(range: &str) -> bool {
+    for part in range.split(',') {
+        let token = part.trim();
+        let Some(hex) = token.strip_prefix("U+").or_else(|| token.strip_prefix("u+")) else {
+            continue;
+        };
+        let (start, end) = if let Some((lo, hi)) = hex.split_once('-') {
+            let Ok(lo_val) = u32::from_str_radix(lo.trim(), 16) else {
+                continue;
+            };
+            let Ok(hi_val) = u32::from_str_radix(hi.trim(), 16) else {
+                continue;
+            };
+            (lo_val, hi_val)
+        } else if hex.contains('?') {
+            let lo_str: String = hex.chars().map(|c| if c == '?' { '0' } else { c }).collect();
+            let hi_str: String = hex.chars().map(|c| if c == '?' { 'F' } else { c }).collect();
+            let Ok(lo_val) = u32::from_str_radix(&lo_str, 16) else {
+                continue;
+            };
+            let Ok(hi_val) = u32::from_str_radix(&hi_str, 16) else {
+                continue;
+            };
+            (lo_val, hi_val)
+        } else {
+            continue;
+        };
+        if start <= 0x007A && end >= 0x0030 {
+            return true;
+        }
+    }
+    false
+}
+
 pub fn load_web_fonts(loader: &ResourceLoader, base_url: Option<&Url>, stylesheets: &[Stylesheet]) {
     assert_not_on_ui_thread("load_web_fonts");
     let mut font_faces: Vec<mango_css::parser::FontFaceRule> = Vec::new();
@@ -109,6 +146,11 @@ pub fn load_web_fonts(loader: &ResourceLoader, base_url: Option<&Url>, styleshee
 
     let score_face = |face: &mango_css::parser::FontFaceRule| -> i32 {
         let mut score = 0;
+        match face.unicode_range.as_deref() {
+            None => score += 20,
+            Some(range) if unicode_range_covers_ascii(range) => score += 30,
+            Some(_) => score -= 20,
+        }
         let url_lower = face.src_url.to_ascii_lowercase();
         if url_lower.contains("latin") {
             score += 10;

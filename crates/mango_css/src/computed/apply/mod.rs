@@ -71,6 +71,43 @@ pub fn apply_cascaded_properties(
         }
     }
 
+    // CSS Transforms Level 2 § 2: standalone `translate` applies before `transform`.
+    if let Some(val) = resolved_cascaded.get("translate") {
+        let parse_len = |v: &Value| -> Option<crate::values::Length> {
+            match v {
+                Value::Length(l) => Some(*l),
+                Value::Number(n) if *n == 0.0 => Some(crate::values::Length::Px(0.0)),
+                _ => None,
+            }
+        };
+        let pair = match val {
+            Value::Keyword(k)
+                if k.eq_ignore_ascii_case("none")
+                    || k.eq_ignore_ascii_case("initial")
+                    || k.eq_ignore_ascii_case("unset") =>
+            {
+                None
+            }
+            Value::List(items) => {
+                let mut iter = items.iter().filter_map(parse_len);
+                let tx = iter.next();
+                let ty = iter.next().unwrap_or(crate::values::Length::Px(0.0));
+                tx.map(|x| (x, ty))
+            }
+            other => parse_len(other).map(|x| (x, crate::values::Length::Px(0.0))),
+        };
+        if let Some((tx, ty)) = pair {
+            let is_zero = matches!(tx, crate::values::Length::Px(x) if x == 0.0)
+                && matches!(ty, crate::values::Length::Px(y) if y == 0.0);
+            if !is_zero {
+                style
+                    .transform
+                    .0
+                    .insert(0, crate::values::TransformFunction::TranslateLen(tx, ty));
+            }
+        }
+    }
+
     // CSS 2.1 § 9.7: If position is absolute/fixed, or float is not none, display is blockified.
     style.original_display = style.display;
     let is_out_of_flow = matches!(style.position, Position::Absolute | Position::Fixed);

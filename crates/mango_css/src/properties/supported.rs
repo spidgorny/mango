@@ -44,6 +44,7 @@ pub const EXTRA_SUPPORTED_PROPERTIES: &[&str] = &[
     "object-position",
     "text-shadow",
     "transform",
+    "translate",
     "transform-origin",
     "transform-origin-x",
     "transform-origin-y",

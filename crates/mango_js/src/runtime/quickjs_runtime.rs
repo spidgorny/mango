@@ -935,6 +935,9 @@ impl JsRuntime {
 
     pub fn tick(&mut self) -> bool {
         const MAX_CALLBACKS_PER_TICK: usize = 5;
+        #[cfg(target_pointer_width = "32")]
+        const CALLBACK_TIMEOUT: Duration = Duration::from_millis(10_000);
+        #[cfg(not(target_pointer_width = "32"))]
         const CALLBACK_TIMEOUT: Duration = Duration::from_millis(2500);
         let scripts = self
             .event_loop

@@ -24,13 +24,13 @@ description = "An ultra-lightweight web browser built from scratch in pure Rust"
 [workspace.dependencies]
 # Shared across crates
 mango_core = { path = "crates/mango_core" }
-mango_net = { path = "crates/mango_net" }
+mango_net = { path = "crates/mango_net", default-features = false }
 mango_html = { path = "crates/mango_html" }
 mango_css = { path = "crates/mango_css" }
 mango_layout = { path = "crates/mango_layout" }
-mango_render = { path = "crates/mango_render" }
-mango_js = { path = "crates/mango_js" }
-mango_platform = { path = "crates/mango_platform" }
+mango_render = { path = "crates/mango_render", default-features = false }
+mango_js = { path = "crates/mango_js", default-features = false }
+mango_platform = { path = "crates/mango_platform", default-features = false }
 mango_events = { path = "crates/mango_events" }
 mango_engine = { path = "crates/mango_engine" }
 mango_ipc = { path = "crates/mango_ipc" }

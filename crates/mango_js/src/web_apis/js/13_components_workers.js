@@ -114,9 +114,11 @@
             ports: Array.isArray(transfer) ? transfer : []
         };
 
-        var defer = (typeof queueMicrotask === 'function')
-            ? queueMicrotask
-            : function(cb) { setTimeout(cb, 0); };
+        // Per WHATWG HTML spec, MessagePort.postMessage queues a macrotask (not a
+        // microtask) so React's MessageChannel scheduler yields for rAF and paint.
+        var defer = (typeof setTimeout === 'function')
+            ? function(cb) { setTimeout(cb, 0); }
+            : queueMicrotask;
         defer(function() {
             if (target._closed) return;
             if (target._started) {

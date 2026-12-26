@@ -64,6 +64,7 @@ pub struct FontFaceRule {
     pub font_weight_range: Option<(u16, u16)>,
     pub font_style: FontStyle,
     pub font_display: FontDisplay,
+    pub unicode_range: Option<String>,
 }
 
 /// A CSS style rule consisting of a selector list and property declarations.

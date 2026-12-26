@@ -21,7 +21,6 @@
         return rect.width > 0 || rect.height > 0 || (this.getClientRects && this.getClientRects().length > 0);
     };
     globalThis.Element.prototype.focus         = function() {
-        if (this.focus && this.focus !== globalThis.Element.prototype.focus) return this.focus.apply(this, arguments);
         if (this.disabled) return;
         if (typeof document !== 'undefined') {
             var prev = document.activeElement;
@@ -38,7 +37,6 @@
         }
     };
     globalThis.Element.prototype.blur          = function() {
-        if (this.blur && this.blur !== globalThis.Element.prototype.blur) return this.blur.apply(this, arguments);
         if (globalThis._setFocusState && this._nodeId) globalThis._setFocusState(this._nodeId, false);
         if (typeof document !== 'undefined' && document.activeElement === this) {
             document.activeElement = document.body || null;
@@ -48,7 +46,6 @@
         this.dispatchEvent(new (globalThis.FocusEvent || globalThis.CustomEvent)('focusout', { bubbles: true, relatedTarget: next }));
     };
     globalThis.Element.prototype.click         = function() {
-        if (this.click && this.click !== globalThis.Element.prototype.click) return this.click.apply(this, arguments);
         if (this.disabled) return;
         var evt = (typeof globalThis.MouseEvent === 'function')
             ? new globalThis.MouseEvent('click', { bubbles: true, cancelable: true, view: (typeof window !== 'undefined' ? window : null), detail: 1 })
@@ -168,7 +165,6 @@
     };
     globalThis.Element.prototype.scroll        = globalThis.Element.prototype.scrollTo;
     globalThis.Element.prototype.prepend       = function() {
-        if (this.prepend && this.prepend !== globalThis.Element.prototype.prepend) return this.prepend.apply(this, arguments);
         if (arguments.length === 0) return;
         var nodes = [];
         for (var i = 0; i < arguments.length; i++) {
@@ -197,7 +193,6 @@
         }
     };
     globalThis.Element.prototype.append        = function() {
-        if (this.append && this.append !== globalThis.Element.prototype.append) return this.append.apply(this, arguments);
         if (arguments.length === 0) return;
         var nodes = [];
         for (var i = 0; i < arguments.length; i++) {
@@ -222,7 +217,6 @@
         }
     };
     globalThis.Element.prototype.before        = function() {
-        if (this.before && this.before !== globalThis.Element.prototype.before) return this.before.apply(this, arguments);
         var p = this.parentNode;
         if (!p || !p.insertBefore) return;
         for (var i = 0; i < arguments.length; i++) {
@@ -232,7 +226,6 @@
         }
     };
     globalThis.Element.prototype.after         = function() {
-        if (this.after && this.after !== globalThis.Element.prototype.after) return this.after.apply(this, arguments);
         var p = this.parentNode;
         if (!p || !p.insertBefore) return;
         var next = this.nextSibling;
@@ -243,7 +236,6 @@
         }
     };
     globalThis.Element.prototype.replaceWith   = function() {
-        if (this.replaceWith && this.replaceWith !== globalThis.Element.prototype.replaceWith) return this.replaceWith.apply(this, arguments);
         var p = this.parentNode;
         if (!p) return;
         for (var i = 0; i < arguments.length; i++) {
@@ -254,7 +246,6 @@
         if (p.removeChild) p.removeChild(this);
     };
     globalThis.Element.prototype.replaceChildren = function() {
-        if (this.replaceChildren && this.replaceChildren !== globalThis.Element.prototype.replaceChildren) return this.replaceChildren.apply(this, arguments);
         if (typeof _doReplaceChildren === 'function') {
             return _doReplaceChildren(this, arguments, false);
         } else if (typeof globalThis !== 'undefined' && globalThis._doReplaceChildren) {
@@ -262,11 +253,9 @@
         }
     };
     globalThis.Element.prototype.remove        = function() {
-        if (this.remove && this.remove !== globalThis.Element.prototype.remove) return this.remove.apply(this, arguments);
         if (this.parentNode && this.parentNode.removeChild) this.parentNode.removeChild(this);
     };
     globalThis.Element.prototype.insertAdjacentHTML = function(pos, html) {
-        if (this.insertAdjacentHTML && this.insertAdjacentHTML !== globalThis.Element.prototype.insertAdjacentHTML) return this.insertAdjacentHTML.apply(this, arguments);
         var p = String(pos).toLowerCase();
         if (p !== 'beforebegin' && p !== 'afterbegin' && p !== 'beforeend' && p !== 'afterend') {
             throw new Error("SyntaxError: The value provided ('" + pos + "') is not one of 'beforebegin', 'afterbegin', 'beforeend', or 'afterend'.");
@@ -286,7 +275,6 @@
         }
     };
     globalThis.Element.prototype.insertAdjacentElement = function(pos, el) {
-        if (this.insertAdjacentElement && this.insertAdjacentElement !== globalThis.Element.prototype.insertAdjacentElement) return this.insertAdjacentElement.apply(this, arguments);
         var p = String(pos).toLowerCase();
         if (p === 'beforebegin') {
             if (this.parentNode && this.parentNode.insertBefore) this.parentNode.insertBefore(el, this);
@@ -302,7 +290,6 @@
         return el;
     };
     globalThis.Element.prototype.insertAdjacentText    = function(pos, text) {
-        if (this.insertAdjacentText && this.insertAdjacentText !== globalThis.Element.prototype.insertAdjacentText) return this.insertAdjacentText.apply(this, arguments);
         var node = (typeof document !== 'undefined' && document.createTextNode)
             ? document.createTextNode(String(text))
             : String(text);

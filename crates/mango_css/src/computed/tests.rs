@@ -481,3 +481,26 @@ fn test_var_fallback_invalid_at_computed_value_time() {
     // color is inherited -> resolves as unset -> inherits parent's red
     assert_eq!(p_style.color, Color::RED);
 }
+
+#[test]
+fn test_line_height_unitless_calc_vs_length_calc() {
+    let html = r#"<div id="a" style="font-size: 12px; line-height: calc(1 / 0.75);"></div><div id="b" style="font-size: 12px; line-height: calc(10px + 6px);"></div>"#;
+    let doc = parse_html(html);
+    let root = doc.root();
+    let a_id = doc.find_element_by_id(root, "a").unwrap();
+    let b_id = doc.find_element_by_id(root, "b").unwrap();
+
+    let a_style = compute_style(a_id, &doc, &[], None);
+    let b_style = compute_style(b_id, &doc, &[], None);
+
+    assert!(
+        (a_style.line_height.unwrap() - 16.0).abs() < 0.01,
+        "unitless calc(1 / 0.75) * 12px should be 16px, got {:?}",
+        a_style.line_height
+    );
+    assert!(
+        (b_style.line_height.unwrap() - 16.0).abs() < 0.01,
+        "length calc(10px + 6px) should be 16px, got {:?}",
+        b_style.line_height
+    );
+}

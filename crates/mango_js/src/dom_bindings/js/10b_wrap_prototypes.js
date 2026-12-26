@@ -1,7 +1,87 @@
+    var _TAG_TO_CTOR_NAME = {
+        'svg': 'SVGSVGElement', 'use': 'SVGUseElement', 'g': 'SVGGElement', 'path': 'SVGPathElement', 'circle': 'SVGCircleElement', 'rect': 'SVGRectElement', 'text': 'SVGTextElement', 'tspan': 'SVGTextContentElement',
+        'template': 'HTMLTemplateElement', 'slot': 'HTMLSlotElement', 'dialog': 'HTMLDialogElement',
+        'progress': 'HTMLProgressElement', 'meter': 'HTMLMeterElement', 'output': 'HTMLOutputElement',
+        'datalist': 'HTMLDataListElement', 'map': 'HTMLMapElement', 'area': 'HTMLAreaElement',
+        'object': 'HTMLObjectElement', 'embed': 'HTMLEmbedElement', 'ruby': 'HTMLRubyElement',
+        'img': 'HTMLImageElement', 'iframe': 'HTMLIFrameElement', 'canvas': 'HTMLCanvasElement',
+        'video': 'HTMLVideoElement', 'audio': 'HTMLAudioElement', 'input': 'HTMLInputElement',
+        'select': 'HTMLSelectElement', 'option': 'HTMLOptionElement', 'optgroup': 'HTMLOptGroupElement',
+        'form': 'HTMLFormElement', 'fieldset': 'HTMLFieldSetElement', 'legend': 'HTMLLegendElement',
+        'textarea': 'HTMLTextAreaElement', 'button': 'HTMLButtonElement', 'a': 'HTMLAnchorElement',
+        'div': 'HTMLDivElement', 'span': 'HTMLSpanElement', 'p': 'HTMLParagraphElement',
+        'h1': 'HTMLHeadingElement', 'h2': 'HTMLHeadingElement', 'h3': 'HTMLHeadingElement',
+        'h4': 'HTMLHeadingElement', 'h5': 'HTMLHeadingElement', 'h6': 'HTMLHeadingElement',
+        'ul': 'HTMLUListElement', 'ol': 'HTMLOListElement', 'li': 'HTMLLIElement',
+        'dl': 'HTMLDListElement', 'table': 'HTMLTableElement', 'tr': 'HTMLTableRowElement',
+        'td': 'HTMLTableCellElement', 'th': 'HTMLTableCellElement',
+        'tbody': 'HTMLTableSectionElement', 'thead': 'HTMLTableSectionElement', 'tfoot': 'HTMLTableSectionElement',
+        'col': 'HTMLTableColElement', 'colgroup': 'HTMLTableColElement', 'caption': 'HTMLTableCaptionElement',
+        'body': 'HTMLBodyElement', 'head': 'HTMLHeadElement', 'html': 'HTMLHtmlElement',
+        'script': 'HTMLScriptElement', 'style': 'HTMLStyleElement', 'link': 'HTMLLinkElement',
+        'meta': 'HTMLMetaElement', 'title': 'HTMLTitleElement', 'label': 'HTMLLabelElement',
+        'br': 'HTMLBRElement', 'hr': 'HTMLHRElement', 'pre': 'HTMLPreElement',
+        'details': 'HTMLDetailsElement', 'summary': 'HTMLSummaryElement', 'time': 'HTMLTimeElement',
+        'data': 'HTMLDataElement', 'source': 'HTMLSourceElement', 'picture': 'HTMLPictureElement',
+        'track': 'HTMLTrackElement', 'base': 'HTMLBaseElement', 'blockquote': 'HTMLQuoteElement',
+        'q': 'HTMLQuoteElement', 'del': 'HTMLModElement', 'ins': 'HTMLModElement',
+        'dir': 'HTMLDirectoryElement', 'font': 'HTMLFontElement', 'frame': 'HTMLFrameElement',
+        'frameset': 'HTMLFrameSetElement', 'param': 'HTMLParamElement'
+    };
+
+    function _resolveWrapperProto(nodeId, nt) {
+        if (nt === 1) {
+            var rawTag = (typeof _getTagName === 'function') ? _getTagName(nodeId) : '';
+            var tag = rawTag ? rawTag.toLowerCase() : '';
+            var colon = tag.indexOf(':');
+            if (colon !== -1) tag = tag.substring(colon + 1);
+            var ctorName = _TAG_TO_CTOR_NAME[tag];
+            if (ctorName) {
+                var ctor = globalThis[ctorName];
+                if (ctor && ctor.prototype) return ctor.prototype;
+            }
+            if (tag.indexOf('-') !== -1 && globalThis.customElements && globalThis.customElements.get) {
+                var customCtor = globalThis.customElements.get(tag);
+                if (customCtor && customCtor.prototype) {
+                    if (!Object.prototype.hasOwnProperty.call(customCtor.prototype, 'constructor')) {
+                        try { customCtor.prototype.constructor = customCtor; } catch(e) {}
+                    }
+                    return customCtor.prototype;
+                }
+            }
+            if (tag.indexOf('-') === -1 && globalThis.HTMLUnknownElement) {
+                return globalThis.HTMLUnknownElement.prototype;
+            }
+            return (globalThis.HTMLElement && globalThis.HTMLElement.prototype) || globalThis.Node.prototype;
+        }
+        if (nt === 3 && globalThis.Text) return globalThis.Text.prototype;
+        if (nt === 8 && globalThis.Comment) return globalThis.Comment.prototype;
+        if (nt === 11 && globalThis.DocumentFragment) return globalThis.DocumentFragment.prototype;
+        if (nt === 9 && globalThis.Document) return globalThis.Document.prototype;
+        if (nt === 10 && globalThis.DocumentType) return globalThis.DocumentType.prototype;
+        if (nt === 7 && globalThis.ProcessingInstruction) return globalThis.ProcessingInstruction.prototype;
+        return globalThis.Node ? globalThis.Node.prototype : _fallbackNodeProto;
+    }
+    globalThis._resolveWrapperProto = _resolveWrapperProto;
+
+    function _maybeUpgradeCustomElement(el) {
+        if (!el || el._isCustomConstructed || !globalThis.customElements || !globalThis.customElements.get) return;
+        var rawTag = (typeof _getTagName === 'function') ? _getTagName(el._nodeId) : '';
+        if (!rawTag || rawTag.indexOf('-') === -1) return;
+        var tag = rawTag.toLowerCase();
+        var colon = tag.indexOf(':');
+        if (colon !== -1) tag = tag.substring(colon + 1);
+        var customCtor = globalThis.customElements.get(tag);
+        if (customCtor && typeof customCtor === 'function' && globalThis._upgradeCustomElement) {
+            globalThis._upgradeCustomElement(el, customCtor);
+        }
+    }
+    globalThis._maybeUpgradeCustomElement = _maybeUpgradeCustomElement;
+
     function _ensureWrapperPrototype(targetEl) {
         if (!targetEl || typeof targetEl !== 'object') return;
         var curProto = Object.getPrototypeOf(targetEl);
-        if (curProto && curProto !== Object.prototype) return;
+        if (curProto && curProto !== Object.prototype && curProto !== _fallbackElementProto && curProto !== _fallbackNodeProto) return;
         var tag = targetEl.localName ? targetEl.localName.toLowerCase() : (targetEl.tagName ? targetEl.tagName.toLowerCase() : '');
         if (tag.indexOf(':') !== -1) tag = tag.split(':')[1];
         var nt = targetEl.nodeType;
@@ -41,53 +121,14 @@
                         try { customCtor.prototype.constructor = customCtor; } catch(e) {}
                     }
                 } else {
-                    var _tagToCtorName = {
-                        'svg': 'SVGSVGElement', 'use': 'SVGUseElement', 'g': 'SVGGElement', 'path': 'SVGPathElement', 'circle': 'SVGCircleElement', 'rect': 'SVGRectElement', 'text': 'SVGTextElement', 'tspan': 'SVGTextContentElement',
-                        'template': 'HTMLTemplateElement', 'slot': 'HTMLSlotElement', 'dialog': 'HTMLDialogElement',
-                        'progress': 'HTMLProgressElement', 'meter': 'HTMLMeterElement', 'output': 'HTMLOutputElement',
-                        'datalist': 'HTMLDataListElement', 'map': 'HTMLMapElement', 'area': 'HTMLAreaElement',
-                        'object': 'HTMLObjectElement', 'embed': 'HTMLEmbedElement', 'ruby': 'HTMLRubyElement',
-                        'img': 'HTMLImageElement', 'iframe': 'HTMLIFrameElement', 'canvas': 'HTMLCanvasElement',
-                        'video': 'HTMLVideoElement', 'audio': 'HTMLAudioElement', 'input': 'HTMLInputElement',
-                        'select': 'HTMLSelectElement', 'option': 'HTMLOptionElement', 'optgroup': 'HTMLOptGroupElement',
-                        'form': 'HTMLFormElement', 'fieldset': 'HTMLFieldSetElement', 'legend': 'HTMLLegendElement',
-                        'textarea': 'HTMLTextAreaElement', 'button': 'HTMLButtonElement', 'a': 'HTMLAnchorElement',
-                        'div': 'HTMLDivElement', 'span': 'HTMLSpanElement', 'p': 'HTMLParagraphElement',
-                        'h1': 'HTMLHeadingElement', 'h2': 'HTMLHeadingElement', 'h3': 'HTMLHeadingElement',
-                        'h4': 'HTMLHeadingElement', 'h5': 'HTMLHeadingElement', 'h6': 'HTMLHeadingElement',
-                        'ul': 'HTMLUListElement', 'ol': 'HTMLOListElement', 'li': 'HTMLLIElement',
-                        'dl': 'HTMLDListElement', 'table': 'HTMLTableElement', 'tr': 'HTMLTableRowElement',
-                        'td': 'HTMLTableCellElement', 'th': 'HTMLTableCellElement',
-                        'tbody': 'HTMLTableSectionElement', 'thead': 'HTMLTableSectionElement', 'tfoot': 'HTMLTableSectionElement',
-                        'col': 'HTMLTableColElement', 'colgroup': 'HTMLTableColElement', 'caption': 'HTMLTableCaptionElement',
-                        'body': 'HTMLBodyElement', 'head': 'HTMLHeadElement', 'html': 'HTMLHtmlElement',
-                        'script': 'HTMLScriptElement', 'style': 'HTMLStyleElement', 'link': 'HTMLLinkElement',
-                        'meta': 'HTMLMetaElement', 'title': 'HTMLTitleElement', 'label': 'HTMLLabelElement',
-                        'br': 'HTMLBRElement', 'hr': 'HTMLHRElement', 'pre': 'HTMLPreElement',
-                        'details': 'HTMLDetailsElement', 'summary': 'HTMLSummaryElement', 'time': 'HTMLTimeElement',
-                        'data': 'HTMLDataElement', 'source': 'HTMLSourceElement', 'picture': 'HTMLPictureElement',
-                        'track': 'HTMLTrackElement', 'base': 'HTMLBaseElement', 'blockquote': 'HTMLQuoteElement',
-                        'q': 'HTMLQuoteElement', 'del': 'HTMLModElement', 'ins': 'HTMLModElement',
-                        'dir': 'HTMLDirectoryElement', 'font': 'HTMLFontElement', 'frame': 'HTMLFrameElement',
-                        'frameset': 'HTMLFrameSetElement', 'param': 'HTMLParamElement'
-                    };
-                    var ctorName = _tagToCtorName[tag];
+                    var ctorName = _TAG_TO_CTOR_NAME[tag];
                     var ctor = ctorName ? globalThis[ctorName] : null;
                     if (ctor && ctor.prototype) {
                         Object.setPrototypeOf(targetEl, ctor.prototype);
-                    } else {
-                        var customCtor2 = (globalThis.customElements && globalThis.customElements.get) ? globalThis.customElements.get(tag) : null;
-                        if (customCtor2 && typeof customCtor2 === 'function') {
-                            if (globalThis._upgradeCustomElement && !targetEl._isCustomConstructed) {
-                                globalThis._upgradeCustomElement(targetEl, customCtor2);
-                            } else if (customCtor2.prototype) {
-                                Object.setPrototypeOf(targetEl, customCtor2.prototype);
-                            }
-                        } else if (tag.indexOf('-') === -1 && globalThis.HTMLUnknownElement) {
-                            Object.setPrototypeOf(targetEl, globalThis.HTMLUnknownElement.prototype);
-                        } else if (globalThis.HTMLElement) {
-                            Object.setPrototypeOf(targetEl, globalThis.HTMLElement.prototype);
-                        }
+                    } else if (tag.indexOf('-') === -1 && globalThis.HTMLUnknownElement) {
+                        Object.setPrototypeOf(targetEl, globalThis.HTMLUnknownElement.prototype);
+                    } else if (globalThis.HTMLElement) {
+                        Object.setPrototypeOf(targetEl, globalThis.HTMLElement.prototype);
                     }
                 }
             }
@@ -96,6 +137,9 @@
     globalThis._ensureWrapperPrototype = _ensureWrapperPrototype;
 
     function _upgradeAllCachedWrappers() {
+        if (typeof _installWrapperDescriptorsOnPrototypes === 'function') {
+            _installWrapperDescriptorsOnPrototypes();
+        }
         if (typeof _wrapperCache === 'object' && _wrapperCache) {
             for (var k in _wrapperCache) {
                 var entry = _wrapperCache[k];

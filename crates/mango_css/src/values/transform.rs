@@ -87,40 +87,16 @@ impl Transform {
                 TransformFunction::TranslateX(tx) => [1.0, 0.0, 0.0, 1.0, *tx, 0.0],
                 TransformFunction::TranslateY(ty) => [1.0, 0.0, 0.0, 1.0, 0.0, *ty],
                 TransformFunction::TranslateLen(tx, ty) => {
-                    let rx = match tx {
-                        Length::Px(px) => *px,
-                        Length::Percent(p) => width * p / 100.0,
-                        Length::Em(em) => em * 16.0,
-                        Length::Rem(rem) => rem * 16.0,
-                        _ => 0.0,
-                    };
-                    let ry = match ty {
-                        Length::Px(px) => *px,
-                        Length::Percent(p) => height * p / 100.0,
-                        Length::Em(em) => em * 16.0,
-                        Length::Rem(rem) => rem * 16.0,
-                        _ => 0.0,
-                    };
+                    let rx = tx.to_px_with_viewport(16.0, 16.0, width, height);
+                    let ry = ty.to_px_with_viewport(16.0, 16.0, height, height);
                     [1.0, 0.0, 0.0, 1.0, rx, ry]
                 }
                 TransformFunction::TranslateXLen(tx) => {
-                    let rx = match tx {
-                        Length::Px(px) => *px,
-                        Length::Percent(p) => width * p / 100.0,
-                        Length::Em(em) => em * 16.0,
-                        Length::Rem(rem) => rem * 16.0,
-                        _ => 0.0,
-                    };
+                    let rx = tx.to_px_with_viewport(16.0, 16.0, width, height);
                     [1.0, 0.0, 0.0, 1.0, rx, 0.0]
                 }
                 TransformFunction::TranslateYLen(ty) => {
-                    let ry = match ty {
-                        Length::Px(px) => *px,
-                        Length::Percent(p) => height * p / 100.0,
-                        Length::Em(em) => em * 16.0,
-                        Length::Rem(rem) => rem * 16.0,
-                        _ => 0.0,
-                    };
+                    let ry = ty.to_px_with_viewport(16.0, 16.0, height, height);
                     [1.0, 0.0, 0.0, 1.0, 0.0, ry]
                 }
                 TransformFunction::TranslateZ(tz) => {
