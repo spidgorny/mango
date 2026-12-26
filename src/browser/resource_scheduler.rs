@@ -81,11 +81,23 @@ pub struct DocumentResourceBudget {
 
 impl Default for DocumentResourceBudget {
     fn default() -> Self {
-        Self {
-            cpu_slice: Duration::from_millis(50),
-            cpu_total: Duration::from_millis(1000),
-            js_heap_bytes: 1024 * 1024 * 1024,
-            decoded_image_bytes: 64 * 1024 * 1024,
+        #[cfg(target_pointer_width = "32")]
+        {
+            Self {
+                cpu_slice: Duration::from_millis(50),
+                cpu_total: Duration::from_millis(1000),
+                js_heap_bytes: 128 * 1024 * 1024,
+                decoded_image_bytes: 16 * 1024 * 1024,
+            }
+        }
+        #[cfg(not(target_pointer_width = "32"))]
+        {
+            Self {
+                cpu_slice: Duration::from_millis(50),
+                cpu_total: Duration::from_millis(1000),
+                js_heap_bytes: 1024 * 1024 * 1024,
+                decoded_image_bytes: 64 * 1024 * 1024,
+            }
         }
     }
 }

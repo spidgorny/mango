@@ -244,12 +244,22 @@ static DECODE_IN_FLIGHT: std::sync::OnceLock<Mutex<HashSet<String>>> = std::sync
 static SCALED_IMAGE_CACHE: std::sync::OnceLock<Mutex<BoundedImageStore<(String, u32, u32)>>> =
     std::sync::OnceLock::new();
 
+#[cfg(target_pointer_width = "32")]
+const DECODED_IMAGE_BUDGET: usize = 16 * 1024 * 1024;
+#[cfg(not(target_pointer_width = "32"))]
+const DECODED_IMAGE_BUDGET: usize = 64 * 1024 * 1024;
+
+#[cfg(target_pointer_width = "32")]
+const SCALED_IMAGE_BUDGET: usize = 8 * 1024 * 1024;
+#[cfg(not(target_pointer_width = "32"))]
+const SCALED_IMAGE_BUDGET: usize = 32 * 1024 * 1024;
+
 fn global_image_cache() -> &'static Mutex<BoundedImageStore<String>> {
-    DECODED_IMAGE_CACHE.get_or_init(|| Mutex::new(BoundedImageStore::new(64 * 1024 * 1024)))
+    DECODED_IMAGE_CACHE.get_or_init(|| Mutex::new(BoundedImageStore::new(DECODED_IMAGE_BUDGET)))
 }
 
 fn global_scaled_cache() -> &'static Mutex<BoundedImageStore<(String, u32, u32)>> {
-    SCALED_IMAGE_CACHE.get_or_init(|| Mutex::new(BoundedImageStore::new(32 * 1024 * 1024)))
+    SCALED_IMAGE_CACHE.get_or_init(|| Mutex::new(BoundedImageStore::new(SCALED_IMAGE_BUDGET)))
 }
 
 fn in_flight_set() -> &'static Mutex<HashSet<String>> {

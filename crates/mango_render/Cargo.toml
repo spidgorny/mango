@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 description = "Display list generation and painting for the Mango browser engine"
 
+[features]
+default = ["webrender"]
+webrender = ["dep:webrender", "dep:webrender_api", "dep:swgl", "dep:gleam", "dep:euclid"]
+
 [dependencies]
 mango_core.workspace = true
 mango_css.workspace = true
@@ -16,11 +20,11 @@ rayon.workspace = true
 rustybuzz.workspace = true
 resvg.workspace = true
 usvg.workspace = true
-webrender.workspace = true
-webrender_api.workspace = true
-swgl.workspace = true
-gleam.workspace = true
-euclid.workspace = true
+webrender = { workspace = true, optional = true }
+webrender_api = { workspace = true, optional = true }
+swgl = { workspace = true, optional = true }
+gleam = { workspace = true, optional = true }
+euclid = { workspace = true, optional = true }
 percent-encoding.workspace = true
 quick_cache.workspace = true
 smol_str.workspace = true

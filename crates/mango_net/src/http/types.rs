@@ -218,7 +218,15 @@ pub(crate) fn map_ureq_error(e: ureq::Error, url: &Url) -> NetworkError {
     }
 }
 
+pub(crate) fn ensure_tls_provider() {
+    #[cfg(all(feature = "pure-rust-tls", not(feature = "ring-tls")))]
+    {
+        let _ = rustls_rustcrypto::provider().install_default();
+    }
+}
+
 pub(crate) fn create_pooled_agent(timeout: Duration) -> std::sync::Arc<ureq::Agent> {
+    ensure_tls_provider();
     let config = ureq::config::Config::builder()
         .http_status_as_error(false)
         .no_delay(true)

@@ -28,7 +28,7 @@ use mango_layout::box_tree::LayoutBox;
 use mango_platform::input::{KeyState, MouseButton};
 use mango_render::painter::paint;
 
-#[cfg(not(target_env = "msvc"))]
+#[cfg(all(feature = "mimalloc", not(target_env = "msvc")))]
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 

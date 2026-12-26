@@ -5,7 +5,7 @@
 
 /// Flushes thread-local allocator caches and returns unused physical pages to the OS.
 pub fn trim_allocator_memory() {
-    #[cfg(not(target_env = "msvc"))]
+    #[cfg(all(feature = "mimalloc", not(target_env = "msvc")))]
     {
         // SAFETY: Calling mi_collect is thread-safe and instructs mimalloc to release
         // freed heap chunks back to the OS via madvise/VirtualFree.

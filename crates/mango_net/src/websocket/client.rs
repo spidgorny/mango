@@ -29,6 +29,8 @@ impl<T: Read + Write + Send> ReadWrite for T {}
 fn make_tls_stream(tcp: TcpStream, hostname: &str) -> Result<impl Read + Write + Send, String> {
     use std::sync::Arc;
 
+    crate::http::types::ensure_tls_provider();
+
     // Build a rustls client configuration with the system webpki root store.
     let root_store = rustls::RootCertStore {
         roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),

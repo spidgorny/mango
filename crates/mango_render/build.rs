@@ -1,7 +1,8 @@
+#[cfg(all(target_os = "linux", feature = "webrender"))]
 use std::path::Path;
 
 fn main() {
-    #[cfg(target_os = "linux")]
+    #[cfg(all(target_os = "linux", feature = "webrender"))]
     {
         let out_dir = std::env::var("OUT_DIR").unwrap();
         let out_path = Path::new(&out_dir);
