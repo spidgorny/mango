@@ -1,4 +1,7 @@
-use deno_core::{OpState, op2};
+use crate::op_compat::OpState;
+#[cfg(feature = "v8")]
+#[cfg(feature = "v8")]
+use deno_core::op2;
 use mango_html::dom::{NodeData, node_id_from_js, node_id_to_js};
 
 use crate::dom_bindings::{
@@ -9,8 +12,8 @@ use crate::dom_bindings::{
 
 // ── DOM Query Ops ────────────────────────────────────────────────────────────
 
-#[op2(fast)]
-pub fn op_mango_get_element_by_id(state: &mut OpState, #[string] id: String) -> u32 {
+#[cfg_attr(feature = "v8", op2(fast))]
+pub fn op_mango_get_element_by_id(state: &mut OpState, #[cfg_attr(feature = "v8", string)] id: String) -> u32 {
     let Some(doc) = state.try_borrow::<SharedDocument>() else {
         return 0;
     };
@@ -20,11 +23,11 @@ pub fn op_mango_get_element_by_id(state: &mut OpState, #[string] id: String) -> 
         .unwrap_or(0)
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_query_selector(
     state: &mut OpState,
     root_id: u32,
-    #[string] selector: String,
+    #[cfg_attr(feature = "v8", string)] selector: String,
 ) -> u32 {
     let Some(doc) = state.try_borrow::<SharedDocument>() else {
         return 0;
@@ -49,12 +52,12 @@ pub fn op_mango_query_selector(
     res
 }
 
-#[op2]
-#[serde]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", serde)]
 pub fn op_mango_query_selector_all(
     state: &mut OpState,
     root_id: u32,
-    #[string] selector: String,
+    #[cfg_attr(feature = "v8", string)] selector: String,
 ) -> Vec<u32> {
     let Some(doc) = state.try_borrow::<SharedDocument>() else {
         return Vec::new();
@@ -85,9 +88,9 @@ pub fn op_mango_query_selector_all(
     out.into_iter().map(node_id_to_js).collect()
 }
 
-#[op2]
-#[serde]
-pub fn op_mango_get_document_elements(state: &mut OpState, #[string] tag: String) -> Vec<u32> {
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", serde)]
+pub fn op_mango_get_document_elements(state: &mut OpState, #[cfg_attr(feature = "v8", string)] tag: String) -> Vec<u32> {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
         None => return Vec::new(),
@@ -98,11 +101,11 @@ pub fn op_mango_get_document_elements(state: &mut OpState, #[string] tag: String
     out.into_iter().map(node_id_to_js).collect()
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_element_matches(
     state: &mut OpState,
     node_id: u32,
-    #[string] selector: String,
+    #[cfg_attr(feature = "v8", string)] selector: String,
 ) -> bool {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -134,11 +137,11 @@ pub fn op_mango_element_matches(
     false
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_element_closest(
     state: &mut OpState,
     node_id: u32,
-    #[string] selector: String,
+    #[cfg_attr(feature = "v8", string)] selector: String,
 ) -> u32 {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -190,8 +193,8 @@ pub fn ensure_layout_up_to_date(state: &OpState) {
     }
 }
 
-#[op2]
-#[serde]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", serde)]
 pub fn op_mango_get_element_rect(state: &mut OpState, node_id: u32) -> Vec<f32> {
     ensure_layout_up_to_date(state);
     let nid = node_id_from_js(node_id);
@@ -204,7 +207,7 @@ pub fn op_mango_get_element_rect(state: &mut OpState, node_id: u32) -> Vec<f32> 
     vec![0.0, 0.0, 0.0, 0.0]
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_element_from_point(state: &mut OpState, x: f32, y: f32) -> u32 {
     ensure_layout_up_to_date(state);
     let Some(doc) = state.try_borrow::<SharedDocument>() else {
@@ -231,8 +234,8 @@ pub fn op_mango_element_from_point(state: &mut OpState, x: f32, y: f32) -> u32 {
     0
 }
 
-#[op2]
-#[serde]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", serde)]
 pub fn op_mango_elements_from_point(state: &mut OpState, x: f32, y: f32) -> Vec<u32> {
     ensure_layout_up_to_date(state);
     let Some(doc) = state.try_borrow::<SharedDocument>() else {
@@ -256,10 +259,10 @@ pub fn op_mango_elements_from_point(state: &mut OpState, x: f32, y: f32) -> Vec<
         .collect()
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_set_focus_state(_state: &mut OpState, _node_id: u32, _focused: bool) {}
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_scroll_into_view(state: &mut OpState, node_id: u32, smooth: bool) {
     ensure_layout_up_to_date(state);
     let nid = node_id_from_js(node_id);
@@ -282,7 +285,7 @@ pub fn op_mango_scroll_into_view(state: &mut OpState, node_id: u32, smooth: bool
     }
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_scroll_to(state: &mut OpState, x: f32, y: f32, smooth: bool) {
     if let Some(pending_scroll) = state.try_borrow::<crate::web_apis::SharedPendingScroll>() {
         *pending_scroll.borrow_mut() = Some(crate::web_apis::PendingScroll {

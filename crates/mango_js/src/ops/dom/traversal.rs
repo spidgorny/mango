@@ -1,12 +1,15 @@
-use deno_core::{OpState, op2};
+use crate::op_compat::OpState;
+#[cfg(feature = "v8")]
+#[cfg(feature = "v8")]
+use deno_core::op2;
 use mango_html::dom::{Document, NodeData, QuirksMode, node_id_from_js, node_id_to_js};
 
 use crate::dom_bindings::{DomDirtyFlag, SharedDocument};
 
 // ── DOM Metadata & Traversal ─────────────────────────────────────────────────
 
-#[op2]
-#[string]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", string)]
 pub fn op_mango_get_tag_name(state: &mut OpState, node_id: u32) -> String {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -21,7 +24,7 @@ pub fn op_mango_get_tag_name(state: &mut OpState, node_id: u32) -> String {
         .unwrap_or_default()
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_get_node_type(state: &mut OpState, node_id: u32) -> u32 {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -40,8 +43,8 @@ pub fn op_mango_get_node_type(state: &mut OpState, node_id: u32) -> u32 {
         .unwrap_or(0)
 }
 
-#[op2]
-#[string]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", string)]
 pub fn op_mango_get_node_name(state: &mut OpState, node_id: u32) -> String {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -60,8 +63,8 @@ pub fn op_mango_get_node_name(state: &mut OpState, node_id: u32) -> String {
         .unwrap_or_default()
 }
 
-#[op2]
-#[string]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", string)]
 pub fn op_mango_get_doctype_public_id(state: &mut OpState, node_id: u32) -> String {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -76,8 +79,8 @@ pub fn op_mango_get_doctype_public_id(state: &mut OpState, node_id: u32) -> Stri
         .unwrap_or_default()
 }
 
-#[op2]
-#[string]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", string)]
 pub fn op_mango_get_doctype_system_id(state: &mut OpState, node_id: u32) -> String {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -92,8 +95,8 @@ pub fn op_mango_get_doctype_system_id(state: &mut OpState, node_id: u32) -> Stri
         .unwrap_or_default()
 }
 
-#[op2]
-#[string]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", string)]
 pub fn op_mango_get_node_value(state: &mut OpState, node_id: u32) -> Option<String> {
     let doc = state.try_borrow::<SharedDocument>()?;
     let d = doc.borrow();
@@ -104,8 +107,8 @@ pub fn op_mango_get_node_value(state: &mut OpState, node_id: u32) -> Option<Stri
     })
 }
 
-#[op2(fast)]
-pub fn op_mango_set_node_value(state: &mut OpState, node_id: u32, #[string] val: String) {
+#[cfg_attr(feature = "v8", op2(fast))]
+pub fn op_mango_set_node_value(state: &mut OpState, node_id: u32, #[cfg_attr(feature = "v8", string)] val: String) {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d.clone(),
         None => return,
@@ -123,7 +126,7 @@ pub fn op_mango_set_node_value(state: &mut OpState, node_id: u32, #[string] val:
     }
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_get_parent(state: &mut OpState, node_id: u32) -> u32 {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -143,7 +146,7 @@ pub fn op_mango_get_parent(state: &mut OpState, node_id: u32) -> u32 {
         .unwrap_or(0)
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_get_parent_node(state: &mut OpState, node_id: u32) -> i32 {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -156,8 +159,8 @@ pub fn op_mango_get_parent_node(state: &mut OpState, node_id: u32) -> i32 {
     }
 }
 
-#[op2]
-#[serde]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", serde)]
 pub fn op_mango_get_children(state: &mut OpState, node_id: u32) -> Vec<u32> {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -175,8 +178,8 @@ pub fn op_mango_get_children(state: &mut OpState, node_id: u32) -> Vec<u32> {
         .collect()
 }
 
-#[op2]
-#[serde]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", serde)]
 pub fn op_mango_get_child_node_ids(state: &mut OpState, node_id: u32) -> Vec<u32> {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -188,7 +191,7 @@ pub fn op_mango_get_child_node_ids(state: &mut OpState, node_id: u32) -> Vec<u32
         .collect()
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_get_first_element_child(state: &mut OpState, node_id: u32) -> u32 {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -201,7 +204,7 @@ pub fn op_mango_get_first_element_child(state: &mut OpState, node_id: u32) -> u3
         .unwrap_or(0)
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_get_last_element_child(state: &mut OpState, node_id: u32) -> u32 {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -215,7 +218,7 @@ pub fn op_mango_get_last_element_child(state: &mut OpState, node_id: u32) -> u32
         .unwrap_or(0)
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_get_next_element_sibling(state: &mut OpState, node_id: u32) -> u32 {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -240,7 +243,7 @@ pub fn op_mango_get_next_element_sibling(state: &mut OpState, node_id: u32) -> u
     0
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_get_previous_element_sibling(state: &mut OpState, node_id: u32) -> u32 {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -264,7 +267,7 @@ pub fn op_mango_get_previous_element_sibling(state: &mut OpState, node_id: u32) 
     0
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_get_first_child(state: &mut OpState, node_id: u32) -> u32 {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -277,7 +280,7 @@ pub fn op_mango_get_first_child(state: &mut OpState, node_id: u32) -> u32 {
         .unwrap_or(0)
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_get_last_child(state: &mut OpState, node_id: u32) -> u32 {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -290,7 +293,7 @@ pub fn op_mango_get_last_child(state: &mut OpState, node_id: u32) -> u32 {
         .unwrap_or(0)
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_get_next_sibling(state: &mut OpState, node_id: u32) -> u32 {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -303,7 +306,7 @@ pub fn op_mango_get_next_sibling(state: &mut OpState, node_id: u32) -> u32 {
         .unwrap_or(0)
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_get_previous_sibling(state: &mut OpState, node_id: u32) -> u32 {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -316,8 +319,8 @@ pub fn op_mango_get_previous_sibling(state: &mut OpState, node_id: u32) -> u32 {
         .unwrap_or(0)
 }
 
-#[op2]
-#[string]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", string)]
 pub fn op_mango_get_compat_mode(state: &mut OpState) -> String {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -330,8 +333,8 @@ pub fn op_mango_get_compat_mode(state: &mut OpState) -> String {
     }
 }
 
-#[op2]
-#[string]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", string)]
 pub fn op_mango_get_character_set(state: &mut OpState) -> String {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -340,8 +343,8 @@ pub fn op_mango_get_character_set(state: &mut OpState) -> String {
     doc.borrow().character_set.clone()
 }
 
-#[op2]
-#[string]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", string)]
 pub fn op_mango_get_content_type(state: &mut OpState) -> String {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -350,7 +353,7 @@ pub fn op_mango_get_content_type(state: &mut OpState) -> String {
     doc.borrow().content_type.clone()
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_element_contains(state: &mut OpState, parent: u32, child: u32) -> bool {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -365,7 +368,7 @@ pub fn op_mango_element_contains(state: &mut OpState, parent: u32, child: u32) -
     d.is_ancestor(parent_id, child_id)
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_compare_document_position(state: &mut OpState, node_a: u32, node_b: u32) -> u16 {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,

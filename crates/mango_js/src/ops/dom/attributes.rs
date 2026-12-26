@@ -1,16 +1,19 @@
-use deno_core::{OpState, op2};
+use crate::op_compat::OpState;
+#[cfg(feature = "v8")]
+#[cfg(feature = "v8")]
+use deno_core::op2;
 use mango_html::dom::{NodeData, node_id_from_js};
 
 use crate::dom_bindings::{DomDirtyFlag, SharedDocument};
 
 // ── DOM Attributes Ops ───────────────────────────────────────────────────────
 
-#[op2]
-#[string]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", string)]
 pub fn op_mango_get_attribute(
     state: &mut OpState,
     node_id: u32,
-    #[string] name: String,
+    #[cfg_attr(feature = "v8", string)] name: String,
 ) -> Option<String> {
     let doc = state.try_borrow::<SharedDocument>()?;
     let d = doc.borrow();
@@ -20,12 +23,12 @@ pub fn op_mango_get_attribute(
     })
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_set_attribute(
     state: &mut OpState,
     node_id: u32,
-    #[string] name: String,
-    #[string] val: String,
+    #[cfg_attr(feature = "v8", string)] name: String,
+    #[cfg_attr(feature = "v8", string)] val: String,
 ) {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d.clone(),
@@ -52,8 +55,8 @@ pub fn op_mango_set_attribute(
     }
 }
 
-#[op2(fast)]
-pub fn op_mango_remove_attribute(state: &mut OpState, node_id: u32, #[string] name: String) {
+#[cfg_attr(feature = "v8", op2(fast))]
+pub fn op_mango_remove_attribute(state: &mut OpState, node_id: u32, #[cfg_attr(feature = "v8", string)] name: String) {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d.clone(),
         None => return,
@@ -72,8 +75,8 @@ pub fn op_mango_remove_attribute(state: &mut OpState, node_id: u32, #[string] na
     }
 }
 
-#[op2(fast)]
-pub fn op_mango_has_attribute(state: &mut OpState, node_id: u32, #[string] name: String) -> bool {
+#[cfg_attr(feature = "v8", op2(fast))]
+pub fn op_mango_has_attribute(state: &mut OpState, node_id: u32, #[cfg_attr(feature = "v8", string)] name: String) -> bool {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
         None => return false,
@@ -87,8 +90,8 @@ pub fn op_mango_has_attribute(state: &mut OpState, node_id: u32, #[string] name:
         .unwrap_or(false)
 }
 
-#[op2]
-#[serde]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", serde)]
 pub fn op_mango_get_attribute_names(state: &mut OpState, node_id: u32) -> Vec<String> {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,
@@ -105,12 +108,12 @@ pub fn op_mango_get_attribute_names(state: &mut OpState, node_id: u32) -> Vec<St
 
 // ── DOM Dataset Ops ──────────────────────────────────────────────────────────
 
-#[op2]
-#[string]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", string)]
 pub fn op_mango_get_dataset_value(
     state: &mut OpState,
     node_id: u32,
-    #[string] key: String,
+    #[cfg_attr(feature = "v8", string)] key: String,
 ) -> Option<String> {
     let doc = state.try_borrow::<SharedDocument>()?;
     let d = doc.borrow();
@@ -129,12 +132,12 @@ pub fn op_mango_get_dataset_value(
     })
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_set_dataset_value(
     state: &mut OpState,
     node_id: u32,
-    #[string] key: String,
-    #[string] val: String,
+    #[cfg_attr(feature = "v8", string)] key: String,
+    #[cfg_attr(feature = "v8", string)] val: String,
 ) {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d.clone(),
@@ -164,8 +167,8 @@ pub fn op_mango_set_dataset_value(
     }
 }
 
-#[op2(fast)]
-pub fn op_mango_remove_dataset_value(state: &mut OpState, node_id: u32, #[string] key: String) {
+#[cfg_attr(feature = "v8", op2(fast))]
+pub fn op_mango_remove_dataset_value(state: &mut OpState, node_id: u32, #[cfg_attr(feature = "v8", string)] key: String) {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d.clone(),
         None => return,
@@ -190,8 +193,8 @@ pub fn op_mango_remove_dataset_value(state: &mut OpState, node_id: u32, #[string
     }
 }
 
-#[op2]
-#[serde]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", serde)]
 pub fn op_mango_get_dataset_keys(state: &mut OpState, node_id: u32) -> Vec<String> {
     let doc = match state.try_borrow::<SharedDocument>() {
         Some(d) => d,

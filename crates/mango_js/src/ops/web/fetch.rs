@@ -1,4 +1,7 @@
-use deno_core::{OpState, op2};
+use crate::op_compat::OpState;
+#[cfg(feature = "v8")]
+#[cfg(feature = "v8")]
+use deno_core::op2;
 use mango_net::http::HttpClient;
 use mango_net::url::Url;
 
@@ -68,16 +71,16 @@ fn format_fetch_response_json(result: Result<mango_net::HttpResponse, String>) -
     }
 }
 
-#[op2]
-#[string]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", string)]
 pub fn op_mango_fetch(
     state: &mut OpState,
-    #[string] url_str: String,
-    #[string] method_str: String,
-    #[string] headers_json: String,
-    #[string] body_str: Option<String>,
-    #[string] origin_str: String,
-    #[string] mode_str: String,
+    #[cfg_attr(feature = "v8", string)] url_str: String,
+    #[cfg_attr(feature = "v8", string)] method_str: String,
+    #[cfg_attr(feature = "v8", string)] headers_json: String,
+    #[cfg_attr(feature = "v8", string)] body_str: Option<String>,
+    #[cfg_attr(feature = "v8", string)] origin_str: String,
+    #[cfg_attr(feature = "v8", string)] mode_str: String,
     creds_bool: bool,
 ) -> String {
     let method_str = method_str.to_uppercase();
@@ -168,16 +171,16 @@ pub fn op_mango_fetch(
     format_fetch_response_json(result)
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_start_fetch(
     state: &mut OpState,
     id: u32,
-    #[string] url_str: String,
-    #[string] method_str: String,
-    #[string] headers_json: String,
-    #[string] body_str: String,
-    #[string] origin_str: String,
-    #[string] mode_str: String,
+    #[cfg_attr(feature = "v8", string)] url_str: String,
+    #[cfg_attr(feature = "v8", string)] method_str: String,
+    #[cfg_attr(feature = "v8", string)] headers_json: String,
+    #[cfg_attr(feature = "v8", string)] body_str: String,
+    #[cfg_attr(feature = "v8", string)] origin_str: String,
+    #[cfg_attr(feature = "v8", string)] mode_str: String,
     creds_bool: bool,
 ) {
     let event_loop = match state.try_borrow::<SharedEventLoop>() {

@@ -1,13 +1,16 @@
 //! Computed style extraction and formatting op.
 
-use deno_core::{OpState, op2};
+use crate::op_compat::OpState;
+#[cfg(feature = "v8")]
+#[cfg(feature = "v8")]
+use deno_core::op2;
 use mango_html::dom::{NodeData, NodeId, node_id_from_js};
 
 use super::computed_format::*;
 use crate::dom_bindings::{LayoutBounds, LayoutMargins, SharedDocument};
 
-#[op2]
-#[serde]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", serde)]
 pub fn op_mango_get_computed_style(
     state: &mut OpState,
     node_id: u32,

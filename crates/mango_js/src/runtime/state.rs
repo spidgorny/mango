@@ -58,17 +58,25 @@ impl JsRuntime {
 
     /// Returns whether the JavaScript environment is currently cross-origin isolated.
     pub fn is_cross_origin_isolated(&mut self) -> bool {
-        let _guard = self.enter_isolate();
-        let val = self
-            .runtime
-            .execute_script("<coi>", "globalThis.crossOriginIsolated");
-        match val {
-            Ok(global) => {
-                deno_core::v8::scope!(scope, self.runtime.v8_isolate());
-                let local = deno_core::v8::Local::new(scope, global);
-                local.is_true()
+        #[cfg(feature = "v8")]
+        {
+            let _guard = self.enter_isolate();
+            let val = self
+                .runtime
+                .execute_script("<coi>", "globalThis.crossOriginIsolated");
+            match val {
+                Ok(global) => {
+                    deno_core::v8::scope!(scope, self.runtime.v8_isolate());
+                    let local = deno_core::v8::Local::new(scope, global);
+                    local.is_true()
+                }
+                Err(_) => false,
             }
-            Err(_) => false,
+        }
+        #[cfg(all(feature = "quickjs", not(feature = "v8")))]
+        {
+            self.eval_bool_script("Boolean(globalThis.crossOriginIsolated)")
+                .unwrap_or(false)
         }
     }
 

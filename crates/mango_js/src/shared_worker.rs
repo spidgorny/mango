@@ -11,7 +11,9 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 
-use deno_core::{OpState, op2};
+use crate::op_compat::OpState;
+#[cfg(feature = "v8")]
+use deno_core::op2;
 
 static NEXT_PORT_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -63,6 +65,7 @@ pub struct SharedWorkerHub {
 
 struct SharedWorkerControl {
     running: Arc<AtomicBool>,
+    #[cfg(feature = "v8")]
     isolate: Mutex<Option<deno_core::v8::IsolateHandle>>,
 }
 
@@ -112,6 +115,7 @@ impl SharedWorkerHub {
         let name = key.name.clone();
         let control = Arc::new(SharedWorkerControl {
             running: Arc::new(AtomicBool::new(true)),
+            #[cfg(feature = "v8")]
             isolate: Mutex::new(None),
         });
         if let Ok(mut controls) = self.controls.lock() {
@@ -122,7 +126,18 @@ impl SharedWorkerHub {
         let thread_handle = thread::Builder::new()
             .name(format!("mango-shared-worker-{}", key.name))
             .spawn(move || {
+                #[cfg(feature = "v8")]
                 run_shared_worker_thread(
+                    name,
+                    target_script,
+                    origin,
+                    rx,
+                    blobs,
+                    task_queue,
+                    worker_control,
+                );
+                #[cfg(all(feature = "quickjs", not(feature = "v8")))]
+                run_shared_worker_thread_quickjs(
                     name,
                     target_script,
                     origin,
@@ -250,8 +265,12 @@ struct SharedWorkerState {
     is_running: Arc<AtomicBool>,
 }
 
-#[op2(fast)]
-fn op_shared_worker_post_port_message(state: &mut OpState, port_id: u32, #[string] text: String) {
+#[cfg_attr(feature = "v8", op2(fast))]
+fn op_shared_worker_post_port_message(
+    state: &mut OpState,
+    port_id: u32,
+    #[cfg_attr(feature = "v8", string)] text: String,
+) {
     if let Some(ws) = state.try_borrow::<SharedWorkerState>() {
         let escaped = serde_json::to_string(&text).unwrap_or_else(|_| format!("\"{}\"", text));
         let cmd = format!(
@@ -267,16 +286,19 @@ fn op_shared_worker_post_port_message(state: &mut OpState, port_id: u32, #[strin
     }
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 fn op_shared_worker_close(state: &mut OpState) {
     if let Some(ws) = state.try_borrow::<SharedWorkerState>() {
         ws.is_running.store(false, Ordering::Relaxed);
     }
 }
 
-#[op2]
-#[string]
-fn op_shared_worker_load_script(state: &mut OpState, #[string] url: String) -> Option<String> {
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", string)]
+fn op_shared_worker_load_script(
+    state: &mut OpState,
+    #[cfg_attr(feature = "v8", string)] url: String,
+) -> Option<String> {
     if let Some(ws) = state.try_borrow::<SharedWorkerState>() {
         crate::worker::resolve_script_content(&url, &ws.base_url, &ws.blobs).ok()
     } else {
@@ -284,6 +306,7 @@ fn op_shared_worker_load_script(state: &mut OpState, #[string] url: String) -> O
     }
 }
 
+#[cfg(feature = "v8")]
 deno_core::extension!(
     mango_shared_worker_runtime,
     ops = [
@@ -293,39 +316,8 @@ deno_core::extension!(
     ],
 );
 
-fn run_shared_worker_thread(
-    name: String,
-    script_url: String,
-    base_url: String,
-    rx: Receiver<SharedWorkerInboundMsg>,
-    blobs: Arc<Mutex<HashMap<String, String>>>,
-    main_tasks: Arc<Mutex<Vec<String>>>,
-    control: Arc<SharedWorkerControl>,
-) {
-    let tokio_rt = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .ok();
-    let _guard = tokio_rt.as_ref().map(|r| r.enter());
-
-    let mut runtime = deno_core::JsRuntime::new(deno_core::RuntimeOptions {
-        extensions: vec![mango_shared_worker_runtime::init()],
-        ..Default::default()
-    });
-    if let Ok(mut isolate) = control.isolate.lock() {
-        *isolate = Some(runtime.v8_isolate().thread_safe_handle());
-    }
-
-    runtime.op_state().borrow_mut().put(SharedWorkerState {
-        _name: name.clone(),
-        base_url: base_url.clone(),
-        blobs: blobs.clone(),
-        main_tasks: main_tasks.clone(),
-        is_running: control.running.clone(),
-    });
-
-    // Install SharedWorkerGlobalScope shim
-    let init_shim = format!(
+fn build_shared_worker_init_shim(name: &str) -> String {
+    format!(
         r#"
         const _ops = Deno.core.ops;
         globalThis.self = globalThis;
@@ -411,14 +403,48 @@ fn run_shared_worker_thread(
         }};
         "#,
         name
-    );
+    )
+}
+
+#[cfg(feature = "v8")]
+fn run_shared_worker_thread(
+    name: String,
+    script_url: String,
+    base_url: String,
+    rx: Receiver<SharedWorkerInboundMsg>,
+    blobs: Arc<Mutex<HashMap<String, String>>>,
+    main_tasks: Arc<Mutex<Vec<String>>>,
+    control: Arc<SharedWorkerControl>,
+) {
+    let tokio_rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .ok();
+    let _guard = tokio_rt.as_ref().map(|r| r.enter());
+
+    let mut runtime = deno_core::JsRuntime::new(deno_core::RuntimeOptions {
+        extensions: vec![mango_shared_worker_runtime::init()],
+        ..Default::default()
+    });
+    if let Ok(mut isolate) = control.isolate.lock() {
+        *isolate = Some(runtime.v8_isolate().thread_safe_handle());
+    }
+
+    runtime.op_state().borrow_mut().put(SharedWorkerState {
+        _name: name.clone(),
+        base_url: base_url.clone(),
+        blobs: blobs.clone(),
+        main_tasks: main_tasks.clone(),
+        is_running: control.running.clone(),
+    });
+
+    let init_shim = build_shared_worker_init_shim(&name);
 
     if !control.running.load(Ordering::Acquire) {
         return;
     }
     let _ = runtime.execute_script("<shared-worker-init>", init_shim);
 
-    // Fetch and execute the worker script
     let script_source = crate::worker::resolve_script_content(&script_url, &base_url, &blobs)
         .unwrap_or_else(|e| format!("console.error('Failed to load shared worker: {}');", e));
 
@@ -426,7 +452,6 @@ fn run_shared_worker_thread(
         let _ = runtime.execute_script(script_url, script_source);
     }
 
-    // Event pump
     while control.running.load(Ordering::Acquire) {
         match rx.recv_timeout(std::time::Duration::from_millis(5)) {
             Ok(SharedWorkerInboundMsg::ConnectPort(port_id)) => {
@@ -451,7 +476,6 @@ fn run_shared_worker_thread(
             Err(mpsc::RecvTimeoutError::Disconnected) => break,
         }
 
-        // Run pending async jobs
         if control.running.load(Ordering::Acquire) {
             let _ = pollster::block_on(
                 runtime.run_event_loop(deno_core::PollEventLoopOptions::default()),
@@ -460,8 +484,133 @@ fn run_shared_worker_thread(
     }
 }
 
+#[cfg(all(feature = "quickjs", not(feature = "v8")))]
+fn run_shared_worker_thread_quickjs(
+    name: String,
+    script_url: String,
+    base_url: String,
+    rx: Receiver<SharedWorkerInboundMsg>,
+    blobs: Arc<Mutex<HashMap<String, String>>>,
+    main_tasks: Arc<Mutex<Vec<String>>>,
+    control: Arc<SharedWorkerControl>,
+) {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use rquickjs::{Context, Runtime, Value};
+
+    use crate::ops::quickjs_bridge::{FromQjsArg, IntoQjsRet, ensure_deno_ops_object, make_js_op};
+
+    let Ok(rt) = Runtime::new() else { return };
+    rt.set_memory_limit(64 * 1024 * 1024);
+    let running_cb = control.running.clone();
+    rt.set_interrupt_handler(Some(Box::new(move || !running_cb.load(Ordering::Acquire))));
+    let Ok(ctx) = Context::full(&rt) else { return };
+
+    let op_state = Rc::new(RefCell::new(OpState::new()));
+    op_state.borrow_mut().put(SharedWorkerState {
+        _name: name.clone(),
+        base_url: base_url.clone(),
+        blobs: blobs.clone(),
+        main_tasks: main_tasks.clone(),
+        is_running: control.running.clone(),
+    });
+
+    let init_shim = build_shared_worker_init_shim(&name);
+    ctx.with(|ctx| {
+        if let Ok(ops) = ensure_deno_ops_object(&ctx) {
+            let st1 = op_state.clone();
+            if let Ok(f) = make_js_op(&ctx, move |c, args| {
+                let raw0 = args
+                    .0
+                    .first()
+                    .cloned()
+                    .unwrap_or_else(|| Value::new_undefined(c.clone()));
+                let raw1 = args
+                    .0
+                    .get(1)
+                    .cloned()
+                    .unwrap_or_else(|| Value::new_undefined(c.clone()));
+                let port_id = u32::from_qjs_arg(&c, raw0)?;
+                let text = String::from_qjs_arg(&c, raw1)?;
+                op_shared_worker_post_port_message(&mut st1.borrow_mut(), port_id, text);
+                ().into_qjs_ret(&c)
+            }) {
+                let _ = ops.set("op_shared_worker_post_port_message", f);
+            }
+            let st2 = op_state.clone();
+            if let Ok(f) = make_js_op(&ctx, move |c, _args| {
+                op_shared_worker_close(&mut st2.borrow_mut());
+                ().into_qjs_ret(&c)
+            }) {
+                let _ = ops.set("op_shared_worker_close", f);
+            }
+            let st3 = op_state.clone();
+            if let Ok(f) = make_js_op(&ctx, move |c, args| {
+                let raw = args
+                    .0
+                    .first()
+                    .cloned()
+                    .unwrap_or_else(|| Value::new_undefined(c.clone()));
+                let url = String::from_qjs_arg(&c, raw)?;
+                op_shared_worker_load_script(&mut st3.borrow_mut(), url).into_qjs_ret(&c)
+            }) {
+                let _ = ops.set("op_shared_worker_load_script", f);
+            }
+        }
+        if control.running.load(Ordering::Acquire) {
+            let _ = ctx.eval::<(), _>(init_shim);
+        }
+    });
+
+    let script_source = crate::worker::resolve_script_content(&script_url, &base_url, &blobs)
+        .unwrap_or_else(|e| format!("console.error('Failed to load shared worker: {}');", e));
+
+    if control.running.load(Ordering::Acquire) {
+        ctx.with(|ctx| {
+            let _ = ctx.eval::<(), _>(script_source);
+        });
+    }
+
+    while control.running.load(Ordering::Acquire) {
+        match rx.recv_timeout(std::time::Duration::from_millis(5)) {
+            Ok(SharedWorkerInboundMsg::ConnectPort(port_id)) => {
+                let code = format!("globalThis._mangoConnectPort({});", port_id);
+                ctx.with(|ctx| {
+                    let _ = ctx.eval::<(), _>(code);
+                });
+            }
+            Ok(SharedWorkerInboundMsg::PostMessage { port_id, message }) => {
+                let code = format!(
+                    "globalThis._mangoDeliverPortMessage({}, {});",
+                    port_id, message
+                );
+                ctx.with(|ctx| {
+                    let _ = ctx.eval::<(), _>(code);
+                });
+            }
+            Ok(SharedWorkerInboundMsg::ClosePort(port_id)) => {
+                let code = format!("delete globalThis._ports[{}];", port_id);
+                ctx.with(|ctx| {
+                    let _ = ctx.eval::<(), _>(code);
+                });
+            }
+            Ok(SharedWorkerInboundMsg::Terminate) => break,
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+        }
+
+        if rt.is_job_pending() && control.running.load(Ordering::Acquire) {
+            ctx.with(|ctx| {
+                let _ = ctx.drain_jobs();
+            });
+        }
+    }
+}
+
 fn stop_shared_worker(control: &SharedWorkerControl) {
     control.running.store(false, Ordering::Release);
+    #[cfg(feature = "v8")]
     if let Ok(isolate) = control.isolate.lock()
         && let Some(isolate) = isolate.as_ref()
     {

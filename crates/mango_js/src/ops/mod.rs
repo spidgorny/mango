@@ -1,9 +1,13 @@
 pub mod console;
 pub mod dom;
+#[cfg(all(feature = "quickjs", not(feature = "v8")))]
+pub mod quickjs_bridge;
 pub mod web;
 
+#[cfg(feature = "v8")]
 use deno_core::extension;
 
+#[cfg(feature = "v8")]
 extension!(
     mango_js_runtime,
     ops = [
@@ -168,6 +172,7 @@ extension!(
     ],
 );
 
+#[cfg(feature = "v8")]
 pub fn init_extension() -> deno_core::Extension {
     mango_js_runtime::init()
 }

@@ -1,15 +1,18 @@
-use deno_core::{OpState, op2};
+use crate::op_compat::OpState;
+#[cfg(feature = "v8")]
+#[cfg(feature = "v8")]
+use deno_core::op2;
 
 use crate::web_apis::SharedEventLoop;
 
 // ── WebSockets ───────────────────────────────────────────────────────────────
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_ws_connect(
     state: &mut OpState,
     id: u32,
-    #[string] url: String,
-    #[string] protocols: String,
+    #[cfg_attr(feature = "v8", string)] url: String,
+    #[cfg_attr(feature = "v8", string)] protocols: String,
 ) {
     let tasks = if let Some(event_loop) = state.try_borrow::<SharedEventLoop>() {
         event_loop.borrow().task_queue()
@@ -78,15 +81,15 @@ pub fn op_mango_ws_connect(
     }
 }
 
-#[op2(fast)]
-pub fn op_mango_ws_send(state: &mut OpState, ws_id: u32, #[string] data: String) {
+#[cfg_attr(feature = "v8", op2(fast))]
+pub fn op_mango_ws_send(state: &mut OpState, ws_id: u32, #[cfg_attr(feature = "v8", string)] data: String) {
     if let Some(wsm) = state.try_borrow::<mango_net::WebSocketManager>() {
         let _ = wsm.send_text(ws_id as u64, data);
     }
 }
 
-#[op2(fast)]
-pub fn op_mango_ws_close(state: &mut OpState, ws_id: u32, code: u32, #[string] reason: String) {
+#[cfg_attr(feature = "v8", op2(fast))]
+pub fn op_mango_ws_close(state: &mut OpState, ws_id: u32, code: u32, #[cfg_attr(feature = "v8", string)] reason: String) {
     if let Some(wsm) = state.try_borrow::<mango_net::WebSocketManager>() {
         let _ = wsm.close(ws_id as u64, code as u16, reason);
     }

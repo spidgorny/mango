@@ -9,3 +9,8 @@ rustflags = ["-C", "link-arg=/STACK:16777216"]
 [target.'cfg(all(windows, target_env = "gnu"))']
 rustflags = ["-C", "link-arg=-Wl,--stack,16777216"]
 
+[target.arm-unknown-linux-gnueabihf]
+linker = "armv6-rpi-linux-gnueabihf-gcc"
+rustflags = ["-C", "target-cpu=arm1176jzf-s", "-C", "target-feature=+vfp2"]
+
+

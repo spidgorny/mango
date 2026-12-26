@@ -1,4 +1,4 @@
-use deno_core::OpState;
+use crate::op_compat::OpState;
 
 pub fn get_page_origin(state: &OpState) -> String {
     let page_url = state

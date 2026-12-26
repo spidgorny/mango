@@ -1,16 +1,17 @@
 //! CSS Deno ops: declaration validation, shorthand expansion, and supports checking.
 
+#[cfg(feature = "v8")]
 use deno_core::op2;
 
 /// Validates and parses a CSS declaration (property + value).
 ///
 /// Returns `None` if the value is invalid for the property under W3C CSS grammar.
 /// Returns `Some(Vec<(name, value)>)` with the expanded longhands and canonical string representations.
-#[op2]
-#[serde]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", serde)]
 pub fn op_mango_css_parse_declaration(
-    #[string] prop: String,
-    #[string] value: String,
+    #[cfg_attr(feature = "v8", string)] prop: String,
+    #[cfg_attr(feature = "v8", string)] value: String,
 ) -> Option<Vec<(String, String)>> {
     let p = prop.trim().to_ascii_lowercase();
     let v = value.trim();
@@ -61,10 +62,10 @@ fn strip_important(value: &str) -> String {
 }
 
 /// Evaluates `CSS.supports(property, value)` or `CSS.supports(condition)`.
-#[op2]
+#[cfg_attr(feature = "v8", op2)]
 pub fn op_mango_css_supports(
-    #[string] prop_or_condition: String,
-    #[string] value: Option<String>,
+    #[cfg_attr(feature = "v8", string)] prop_or_condition: String,
+    #[cfg_attr(feature = "v8", string)] value: Option<String>,
 ) -> bool {
     mango_css::supports(&prop_or_condition, value.as_deref())
 }

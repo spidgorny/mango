@@ -18,10 +18,14 @@
     clippy::needless_range_loop
 )]
 
+#[cfg(not(any(feature = "v8", feature = "quickjs")))]
+compile_error!("mango_js requires either the `v8` or `quickjs` feature to be enabled");
+
 pub mod broadcast_channel;
 pub mod console;
 pub mod dom_bindings;
 pub mod event_loop;
+pub mod op_compat;
 pub mod ops;
 pub mod runtime;
 pub mod shared_worker;

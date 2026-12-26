@@ -44,7 +44,8 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 tokio = { version = "1", features = ["full"] }
 log = "0.4"
 env_logger = "0.11"
-ureq = { version = "3.4", default-features = false, features = ["rustls", "gzip", "brotli"] }
+ureq = { version = "3.4", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip", "brotli"] }
+rustls-rustcrypto = "0.1.0-pre.0"
 arboard = "3.4"
 wuff = "0.2.9"
 wgpu = "30"
@@ -54,6 +55,7 @@ serde_json = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 rayon = "1.10"
 deno_core = "0.412.0"
+rquickjs = { version = "0.15.0", features = ["bindgen", "loader", "array-buffer"] }
 getrandom = "0.2"
 encoding_rs = "0.8.44"
 rustybuzz = "0.20"
@@ -89,6 +91,17 @@ description.workspace = true
 license.workspace = true
 default-run = "mango"
 
+[features]
+default = ["v8", "webrender", "gpu", "mimalloc", "ring-tls"]
+rpi-zero = ["quickjs", "pure-rust-tls"]
+v8 = ["mango_js/v8"]
+quickjs = ["mango_js/quickjs"]
+webrender = ["mango_render/webrender"]
+gpu = ["mango_platform/gpu"]
+mimalloc = ["dep:mimalloc"]
+ring-tls = ["mango_net/ring-tls"]
+pure-rust-tls = ["mango_net/pure-rust-tls"]
+
 [lib]
 name = "mango_browser"
 path = "src/lib.rs"
@@ -110,10 +123,10 @@ mango_core.workspace = true
 mango_html.workspace = true
 mango_css.workspace = true
 mango_layout.workspace = true
-mango_render.workspace = true
-mango_platform.workspace = true
-mango_net.workspace = true
-mango_js.workspace = true
+mango_render = { workspace = true, default-features = false }
+mango_platform = { workspace = true, default-features = false }
+mango_net = { workspace = true, default-features = false }
+mango_js = { workspace = true, default-features = false }
 mango_events.workspace = true
 mango_engine.workspace = true
 mango_ipc.workspace = true
@@ -136,7 +149,7 @@ tendril.workspace = true
 libc = "0.2"
 
 [target.'cfg(not(target_env = "msvc"))'.dependencies]
-mimalloc = { workspace = true }
+mimalloc = { workspace = true, optional = true }
 
 [profile.release]
 opt-level = 2

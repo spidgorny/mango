@@ -6,6 +6,7 @@
     // Rust when the last wrapper for a node has been collected. Detached nodes
     // can then be recycled safely.
     var _wrapperCache = {};
+    var _pinnedWrappers = {};
     var _wrapperRegistry = (typeof FinalizationRegistry === 'function')
         ? new FinalizationRegistry(function(held) {
             var entry = _wrapperCache[held.id];
@@ -30,12 +31,96 @@
         return entry.value || null;
     }
 
+    function _isAttachedToDocument(nodeId) {
+        if (typeof _getParentNode !== 'function') return false;
+        var cur = nodeId;
+        var depth = 0;
+        while (cur > 0 && depth < 512) {
+            var p = _getParentNode(cur);
+            if (p === 0) return true;
+            if (p < 0) return false;
+            cur = p;
+            depth++;
+        }
+        return cur === 0;
+    }
+
+    function _pinWrapper(nodeId, el) {
+        if (nodeId == null) return;
+        var target = el || _getCachedWrapper(nodeId);
+        if (target) {
+            _pinnedWrappers[nodeId] = target;
+        }
+    }
+
+    function _unpinWrapper(nodeId) {
+        if (nodeId != null) {
+            delete _pinnedWrappers[nodeId];
+        }
+    }
+
+    function _pruneDetachedPinnedWrappers() {
+        for (var id in _pinnedWrappers) {
+            if (!_isAttachedToDocument(Number(id))) {
+                delete _pinnedWrappers[id];
+            }
+        }
+    }
+    globalThis._pinWrapper = _pinWrapper;
+    globalThis._unpinWrapper = _unpinWrapper;
+    globalThis._pruneDetachedPinnedWrappers = _pruneDetachedPinnedWrappers;
+
+    // Hook low-level tree attach/detach ops so connected wrappers remain alive
+    // (required for reference-counted engines like QuickJS) while detached nodes
+    // drop their strong reference and remain eligible for GC + Rust recycling.
+    if (typeof globalThis._removeChild === 'function') {
+        var __rawRemoveChild = globalThis._removeChild;
+        globalThis._removeChild = function(p, c) {
+            _unpinWrapper(c);
+            return __rawRemoveChild(p, c);
+        };
+    }
+    if (typeof globalThis._replaceChild === 'function') {
+        var __rawReplaceChild = globalThis._replaceChild;
+        globalThis._replaceChild = function(p, n, o) {
+            _unpinWrapper(o);
+            var res = __rawReplaceChild(p, n, o);
+            if (_isAttachedToDocument(n)) {
+                _pinWrapper(n);
+            }
+            return res;
+        };
+    }
+    if (typeof globalThis._appendChild === 'function') {
+        var __rawAppendChild = globalThis._appendChild;
+        globalThis._appendChild = function(p, c) {
+            var res = __rawAppendChild(p, c);
+            if (_isAttachedToDocument(c)) {
+                _pinWrapper(c);
+            }
+            return res;
+        };
+    }
+    if (typeof globalThis._insertBefore === 'function') {
+        var __rawInsertBefore = globalThis._insertBefore;
+        globalThis._insertBefore = function(p, n, r) {
+            var res = __rawInsertBefore(p, n, r);
+            if (_isAttachedToDocument(n)) {
+                _pinWrapper(n);
+            }
+            return res;
+        };
+    }
+
     function _storeWrapper(nodeId, el) {
         if (typeof WeakRef === 'function' && _wrapperRegistry) {
             var token = {};
             _wrapperCache[nodeId] = { ref: new WeakRef(el), token: token };
             _wrapperRegistry.register(el, { id: nodeId, token: token }, token);
             if (typeof _retainWrapper === 'function') _retainWrapper(nodeId);
+            if (_isAttachedToDocument(nodeId)) {
+                _pinnedWrappers[nodeId] = el;
+            }
         } else {
             // Very old V8 builds without WeakRef keep the legacy strong cache.
             _wrapperCache[nodeId] = { value: el };

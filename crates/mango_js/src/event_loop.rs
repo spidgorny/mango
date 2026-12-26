@@ -292,6 +292,7 @@ impl EventLoop {
 
     /// Evaluates due tasks and timers on deno_core::JsRuntime.
     /// Returns `true` if any timer or task fired.
+    #[cfg(feature = "v8")]
     pub fn tick_deno(&mut self, runtime: &mut deno_core::JsRuntime) -> bool {
         // This compatibility entry point must obey the same callback ceiling
         // as the normal runtime tick; never drain an unbounded task backlog.

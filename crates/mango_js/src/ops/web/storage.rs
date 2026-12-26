@@ -1,4 +1,7 @@
-use deno_core::{OpState, op2};
+use crate::op_compat::OpState;
+#[cfg(feature = "v8")]
+#[cfg(feature = "v8")]
+use deno_core::op2;
 
 use crate::ops::web::origin::get_page_origin;
 use crate::web_apis::{SharedLocalStorage, SharedSessionStorage};
@@ -11,9 +14,9 @@ pub struct OpSessionStorage(pub SharedSessionStorage);
 
 // ── LocalStorage ─────────────────────────────────────────────────────────────
 
-#[op2]
-#[string]
-pub fn op_mango_ls_get(state: &mut OpState, #[string] key: String) -> Option<String> {
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", string)]
+pub fn op_mango_ls_get(state: &mut OpState, #[cfg_attr(feature = "v8", string)] key: String) -> Option<String> {
     let orig = get_page_origin(state);
     let scoped_key = format!("{orig}\x1f{key}");
     let store = state.try_borrow::<OpLocalStorage>()?;
@@ -21,8 +24,8 @@ pub fn op_mango_ls_get(state: &mut OpState, #[string] key: String) -> Option<Str
     map.get(&scoped_key).cloned()
 }
 
-#[op2(fast)]
-pub fn op_mango_ls_set(state: &mut OpState, #[string] key: String, #[string] val: String) {
+#[cfg_attr(feature = "v8", op2(fast))]
+pub fn op_mango_ls_set(state: &mut OpState, #[cfg_attr(feature = "v8", string)] key: String, #[cfg_attr(feature = "v8", string)] val: String) {
     let orig = get_page_origin(state);
     let scoped_key = format!("{orig}\x1f{key}");
     if let Some(store) = state.try_borrow::<OpLocalStorage>()
@@ -32,8 +35,8 @@ pub fn op_mango_ls_set(state: &mut OpState, #[string] key: String, #[string] val
     }
 }
 
-#[op2(fast)]
-pub fn op_mango_ls_remove(state: &mut OpState, #[string] key: String) {
+#[cfg_attr(feature = "v8", op2(fast))]
+pub fn op_mango_ls_remove(state: &mut OpState, #[cfg_attr(feature = "v8", string)] key: String) {
     let orig = get_page_origin(state);
     let scoped_key = format!("{orig}\x1f{key}");
     if let Some(store) = state.try_borrow::<OpLocalStorage>()
@@ -43,7 +46,7 @@ pub fn op_mango_ls_remove(state: &mut OpState, #[string] key: String) {
     }
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_ls_clear(state: &mut OpState) {
     let orig = get_page_origin(state);
     let prefix = format!("{orig}\x1f");
@@ -54,8 +57,8 @@ pub fn op_mango_ls_clear(state: &mut OpState) {
     }
 }
 
-#[op2]
-#[serde]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", serde)]
 pub fn op_mango_ls_keys(state: &mut OpState) -> Vec<String> {
     let orig = get_page_origin(state);
     let prefix = format!("{orig}\x1f");
@@ -76,9 +79,9 @@ pub fn op_mango_ls_keys(state: &mut OpState) -> Vec<String> {
 
 // ── SessionStorage ───────────────────────────────────────────────────────────
 
-#[op2]
-#[string]
-pub fn op_mango_ss_get(state: &mut OpState, #[string] key: String) -> Option<String> {
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", string)]
+pub fn op_mango_ss_get(state: &mut OpState, #[cfg_attr(feature = "v8", string)] key: String) -> Option<String> {
     let orig = get_page_origin(state);
     let scoped_key = format!("{orig}\x1f{key}");
     let store = state.try_borrow::<OpSessionStorage>()?;
@@ -86,8 +89,8 @@ pub fn op_mango_ss_get(state: &mut OpState, #[string] key: String) -> Option<Str
     map.get(&scoped_key).cloned()
 }
 
-#[op2(fast)]
-pub fn op_mango_ss_set(state: &mut OpState, #[string] key: String, #[string] val: String) {
+#[cfg_attr(feature = "v8", op2(fast))]
+pub fn op_mango_ss_set(state: &mut OpState, #[cfg_attr(feature = "v8", string)] key: String, #[cfg_attr(feature = "v8", string)] val: String) {
     let orig = get_page_origin(state);
     let scoped_key = format!("{orig}\x1f{key}");
     if let Some(store) = state.try_borrow::<OpSessionStorage>()
@@ -97,8 +100,8 @@ pub fn op_mango_ss_set(state: &mut OpState, #[string] key: String, #[string] val
     }
 }
 
-#[op2(fast)]
-pub fn op_mango_ss_remove(state: &mut OpState, #[string] key: String) {
+#[cfg_attr(feature = "v8", op2(fast))]
+pub fn op_mango_ss_remove(state: &mut OpState, #[cfg_attr(feature = "v8", string)] key: String) {
     let orig = get_page_origin(state);
     let scoped_key = format!("{orig}\x1f{key}");
     if let Some(store) = state.try_borrow::<OpSessionStorage>()
@@ -108,7 +111,7 @@ pub fn op_mango_ss_remove(state: &mut OpState, #[string] key: String) {
     }
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_ss_clear(state: &mut OpState) {
     let orig = get_page_origin(state);
     let prefix = format!("{orig}\x1f");
@@ -119,8 +122,8 @@ pub fn op_mango_ss_clear(state: &mut OpState) {
     }
 }
 
-#[op2]
-#[serde]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", serde)]
 pub fn op_mango_ss_keys(state: &mut OpState) -> Vec<String> {
     let orig = get_page_origin(state);
     let prefix = format!("{orig}\x1f");
@@ -141,9 +144,9 @@ pub fn op_mango_ss_keys(state: &mut OpState) -> Vec<String> {
 
 // ── IndexedDB Stubs ──────────────────────────────────────────────────────────
 
-#[op2]
-#[string]
-pub fn op_mango_idb_load(state: &mut OpState, #[string] key: String) -> Option<String> {
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", string)]
+pub fn op_mango_idb_load(state: &mut OpState, #[cfg_attr(feature = "v8", string)] key: String) -> Option<String> {
     let orig = get_page_origin(state);
     let idb_key = format!("{orig}\x1f__idb__{key}");
     let store = state.try_borrow::<OpLocalStorage>()?;
@@ -151,8 +154,8 @@ pub fn op_mango_idb_load(state: &mut OpState, #[string] key: String) -> Option<S
     map.get(&idb_key).cloned()
 }
 
-#[op2(fast)]
-pub fn op_mango_idb_save(state: &mut OpState, #[string] key: String, #[string] val: String) {
+#[cfg_attr(feature = "v8", op2(fast))]
+pub fn op_mango_idb_save(state: &mut OpState, #[cfg_attr(feature = "v8", string)] key: String, #[cfg_attr(feature = "v8", string)] val: String) {
     let orig = get_page_origin(state);
     let idb_key = format!("{orig}\x1f__idb__{key}");
     if let Some(store) = state.try_borrow::<OpLocalStorage>()
@@ -162,8 +165,8 @@ pub fn op_mango_idb_save(state: &mut OpState, #[string] key: String, #[string] v
     }
 }
 
-#[op2(fast)]
-pub fn op_mango_idb_delete(state: &mut OpState, #[string] key: String) {
+#[cfg_attr(feature = "v8", op2(fast))]
+pub fn op_mango_idb_delete(state: &mut OpState, #[cfg_attr(feature = "v8", string)] key: String) {
     let orig = get_page_origin(state);
     let idb_key = format!("{orig}\x1f__idb__{key}");
     if let Some(store) = state.try_borrow::<OpLocalStorage>()
@@ -173,8 +176,8 @@ pub fn op_mango_idb_delete(state: &mut OpState, #[string] key: String) {
     }
 }
 
-#[op2]
-#[serde]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", serde)]
 pub fn op_mango_idb_list(state: &mut OpState) -> Vec<String> {
     let orig = get_page_origin(state);
     let prefix = format!("{orig}\x1f__idb__");

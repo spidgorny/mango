@@ -1,12 +1,15 @@
-use deno_core::{OpState, op2};
+use crate::op_compat::OpState;
+#[cfg(feature = "v8")]
+#[cfg(feature = "v8")]
+use deno_core::op2;
 
 use crate::ops::web::origin::get_page_origin;
 use crate::web_apis::SharedEventLoop;
 
 // ── BroadcastChannel (WHATWG HTML § 9.4) ───────────────────────────────────
 
-#[op2(fast)]
-pub fn op_mango_broadcast_create(state: &mut OpState, channel_id: u32, #[string] name: String) {
+#[cfg_attr(feature = "v8", op2(fast))]
+pub fn op_mango_broadcast_create(state: &mut OpState, channel_id: u32, #[cfg_attr(feature = "v8", string)] name: String) {
     let origin = get_page_origin(state);
     let tasks = state
         .try_borrow::<SharedEventLoop>()
@@ -16,12 +19,12 @@ pub fn op_mango_broadcast_create(state: &mut OpState, channel_id: u32, #[string]
     }
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_broadcast_post(
     state: &mut OpState,
     channel_id: u32,
-    #[string] name: String,
-    #[string] message: String,
+    #[cfg_attr(feature = "v8", string)] name: String,
+    #[cfg_attr(feature = "v8", string)] message: String,
 ) -> u32 {
     let origin = get_page_origin(state);
     if let Some(hub) = state.try_borrow::<crate::broadcast_channel::BroadcastChannelHub>() {
@@ -31,8 +34,8 @@ pub fn op_mango_broadcast_post(
     }
 }
 
-#[op2(fast)]
-pub fn op_mango_broadcast_close(state: &mut OpState, channel_id: u32, #[string] name: String) {
+#[cfg_attr(feature = "v8", op2(fast))]
+pub fn op_mango_broadcast_close(state: &mut OpState, channel_id: u32, #[cfg_attr(feature = "v8", string)] name: String) {
     let origin = get_page_origin(state);
     if let Some(hub) = state.try_borrow::<crate::broadcast_channel::BroadcastChannelHub>() {
         hub.unsubscribe(&origin, &name, channel_id as u64);
@@ -41,12 +44,12 @@ pub fn op_mango_broadcast_close(state: &mut OpState, channel_id: u32, #[string] 
 
 // ── SharedWorker (WHATWG HTML § 10.1.2) ─────────────────────────────────────
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_shared_worker_connect(
     state: &mut OpState,
     port_id: u32,
-    #[string] script_url: String,
-    #[string] name: String,
+    #[cfg_attr(feature = "v8", string)] script_url: String,
+    #[cfg_attr(feature = "v8", string)] name: String,
 ) {
     let origin = get_page_origin(state);
     let tasks = if let Some(el) = state.try_borrow::<SharedEventLoop>() {
@@ -66,14 +69,14 @@ pub fn op_mango_shared_worker_connect(
     }
 }
 
-#[op2(fast)]
-pub fn op_mango_shared_worker_post(state: &mut OpState, port_id: u32, #[string] message: String) {
+#[cfg_attr(feature = "v8", op2(fast))]
+pub fn op_mango_shared_worker_post(state: &mut OpState, port_id: u32, #[cfg_attr(feature = "v8", string)] message: String) {
     if let Some(hub) = state.try_borrow::<crate::shared_worker::SharedWorkerHub>() {
         let _ = hub.post_message(port_id as u64, &message);
     }
 }
 
-#[op2(fast)]
+#[cfg_attr(feature = "v8", op2(fast))]
 pub fn op_mango_shared_worker_close_port(state: &mut OpState, port_id: u32) {
     if let Some(hub) = state.try_borrow::<crate::shared_worker::SharedWorkerHub>() {
         hub.close_port(port_id as u64);
@@ -82,15 +85,15 @@ pub fn op_mango_shared_worker_close_port(state: &mut OpState, port_id: u32) {
 
 // ── Web Locks API (W3C Web Locks) ───────────────────────────────────────────
 
-#[op2]
-#[string]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", string)]
 pub fn op_mango_locks_request(
     state: &mut OpState,
-    #[string] name: String,
-    #[string] mode: String,
+    #[cfg_attr(feature = "v8", string)] name: String,
+    #[cfg_attr(feature = "v8", string)] mode: String,
     if_available: bool,
     steal: bool,
-    #[string] client_id: String,
+    #[cfg_attr(feature = "v8", string)] client_id: String,
 ) -> String {
     let origin = get_page_origin(state);
     let lock_mode = crate::web_locks::LockMode::parse(&mode);
@@ -118,11 +121,11 @@ pub fn op_mango_locks_request(
     }
 }
 
-#[op2]
-#[string]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", string)]
 pub fn op_mango_locks_release(
     state: &mut OpState,
-    #[string] name: String,
+    #[cfg_attr(feature = "v8", string)] name: String,
     grant_id: u32,
 ) -> String {
     let origin = get_page_origin(state);
@@ -145,8 +148,8 @@ pub fn op_mango_locks_release(
     }
 }
 
-#[op2(fast)]
-pub fn op_mango_locks_abort(state: &mut OpState, #[string] name: String, request_id: u32) -> bool {
+#[cfg_attr(feature = "v8", op2(fast))]
+pub fn op_mango_locks_abort(state: &mut OpState, #[cfg_attr(feature = "v8", string)] name: String, request_id: u32) -> bool {
     let origin = get_page_origin(state);
     if let Some(engine) = state.try_borrow::<crate::web_locks::WebLocksEngine>() {
         engine.abort_pending(&origin, &name, request_id as u64)
@@ -155,8 +158,8 @@ pub fn op_mango_locks_abort(state: &mut OpState, #[string] name: String, request
     }
 }
 
-#[op2]
-#[string]
+#[cfg_attr(feature = "v8", op2)]
+#[cfg_attr(feature = "v8", string)]
 pub fn op_mango_locks_query(state: &mut OpState) -> String {
     let origin = get_page_origin(state);
     if let Some(engine) = state.try_borrow::<crate::web_locks::WebLocksEngine>() {
